@@ -3,26 +3,39 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once __DIR__ . "/../../config/payment.php";
+require_once __DIR__ . "/../../config/product_images.php";
 ?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hóa Đơn Thành Công</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
 </head>
-<body>
-
-    <h2>Đặt Hàng Thành Công!</h2>
-    <hr>
+<body class="market-page">
+    <header class="market-header">
+        <div class="container py-3 d-flex align-items-center justify-content-between">
+            <a class="market-brand" href="/quanlysieuthi/views/customer/dashboard.php"><span class="market-brand-mark">V</span>VQC Market</a>
+            <a class="market-link" href="/quanlysieuthi/views/customer/dashboard.php">&larr; Tiếp tục mua sắm</a>
+        </div>
+    </header>
+    <main class="container py-4 py-lg-5">
+        <div class="market-order-success market-panel p-3 p-md-4">
+            <div class="market-eyebrow mb-2">Cảm ơn bạn đã mua sắm</div>
+            <h1 class="market-section-title mb-4">Đặt hàng thành công!</h1>
 
     <?php if ($order): ?>
-        <h3>Thông tin đơn hàng</h3>
-        <p><b>Mã đơn hàng:</b> <?= htmlspecialchars($order['id']); ?></p>
-        <p><b>Họ tên người nhận:</b> <?= htmlspecialchars($order['ten_nguoinhan']); ?></p>
-        <p><b>Số điện thoại:</b> <?= htmlspecialchars($order['sdt_nguoinhan']); ?></p>
-        <p><b>Địa chỉ nhận:</b> <?= htmlspecialchars($order['diachi']); ?></p>
-        <p><b>Hình thức thanh toán:</b> <?= ($order['phuongthuc_thanhtoan'] == 'tienmat') ? 'Tiền mặt (COD)' : 'Chuyển khoản'; ?></p>
-        <p><b>Trạng thái thanh toán:</b> <?= $order['trangthai_thanhtoan'] === 'dathanhtoan' ? 'Đã thanh toán' : 'Chưa thanh toán'; ?></p>
+        <h2 class="h5 fw-bold mb-3">Thông tin đơn hàng</h2>
+        <div class="market-order-details mb-4">
+            <p><b>Mã đơn hàng:</b> <?= htmlspecialchars($order['id']); ?></p>
+            <p><b>Họ tên người nhận:</b> <?= htmlspecialchars($order['ten_nguoinhan']); ?></p>
+            <p><b>Số điện thoại:</b> <?= htmlspecialchars($order['sdt_nguoinhan']); ?></p>
+            <p><b>Địa chỉ nhận:</b> <?= htmlspecialchars($order['diachi']); ?></p>
+            <p><b>Hình thức thanh toán:</b> <?= ($order['phuongthuc_thanhtoan'] == 'tienmat') ? 'Tiền mặt (COD)' : 'Chuyển khoản'; ?></p>
+            <p class="mb-0"><b>Trạng thái thanh toán:</b> <?= $order['trangthai_thanhtoan'] === 'dathanhtoan' ? 'Đã thanh toán' : 'Chưa thanh toán'; ?></p>
+        </div>
 
         <?php if ($order['phuongthuc_thanhtoan'] === 'chuyenkhoan' && $order['trangthai_thanhtoan'] === 'chuathanhtoan'): ?>
             <?php
@@ -34,43 +47,59 @@ require_once __DIR__ . "/../../config/payment.php";
                 . '&addInfo=' . rawurlencode($noi_dung_chuyen_khoan)
                 . '&accountName=' . rawurlencode($thong_tin_nhan_chuyen_khoan['chu_tai_khoan']);
             ?>
-            <h3>Quét mã QR để chuyển khoản</h3>
-            <p>Ngân hàng: <?= htmlspecialchars($thong_tin_nhan_chuyen_khoan['ten_ngan_hang']); ?></p>
-            <p>Số tài khoản: <?= htmlspecialchars($thong_tin_nhan_chuyen_khoan['so_tai_khoan']); ?></p>
-            <p>Chủ tài khoản: <?= htmlspecialchars($thong_tin_nhan_chuyen_khoan['chu_tai_khoan']); ?></p>
-            <p>Số tiền: <b><?= number_format($order['tongtien'], 0, ',', '.'); ?>đ</b></p>
-            <p>Nội dung chuyển khoản: <b><?= htmlspecialchars($noi_dung_chuyen_khoan); ?></b></p>
-            <img src="<?= htmlspecialchars($qr_url, ENT_QUOTES, 'UTF-8'); ?>" alt="Mã QR chuyển khoản" width="260" height="260">
-            <p>Đơn hàng sẽ được cập nhật đã thanh toán sau khi nhân viên xác nhận đã nhận tiền.</p>
+            <div class="market-panel p-3 p-md-4 mb-4">
+                <h2 class="h5 fw-bold mb-3">Quét mã QR để chuyển khoản</h2>
+                <p>Ngân hàng: <?= htmlspecialchars($thong_tin_nhan_chuyen_khoan['ten_ngan_hang']); ?></p>
+                <p>Số tài khoản: <?= htmlspecialchars($thong_tin_nhan_chuyen_khoan['so_tai_khoan']); ?></p>
+                <p>Chủ tài khoản: <?= htmlspecialchars($thong_tin_nhan_chuyen_khoan['chu_tai_khoan']); ?></p>
+                <p>Số tiền: <b><?= number_format($order['tongtien'], 0, ',', '.'); ?>đ</b></p>
+                <p>Nội dung chuyển khoản: <b><?= htmlspecialchars($noi_dung_chuyen_khoan); ?></b></p>
+                <img class="img-fluid market-qr-code mb-3" src="<?= htmlspecialchars($qr_url, ENT_QUOTES, 'UTF-8'); ?>" alt="Mã QR chuyển khoản" width="260" height="260">
+                <p class="market-muted mb-0">Đơn hàng sẽ được cập nhật đã thanh toán sau khi nhân viên xác nhận đã nhận tiền.</p>
+            </div>
         <?php elseif ($order['phuongthuc_thanhtoan'] === 'tienmat'): ?>
-            <p>Vui lòng thanh toán khi nhận hàng. Nhân viên sẽ cập nhật trạng thái sau khi nhận tiền.</p>
+            <p class="alert alert-success market-alert">Vui lòng thanh toán khi nhận hàng. Nhân viên sẽ cập nhật trạng thái sau khi nhận tiền.</p>
         <?php endif; ?>
 
-        <h3>Chi tiết sản phẩm</h3>
-        <table border="1" cellpadding="8" cellspacing="0">
-            <tr>
-                <th>Tên sản phẩm</th>
-                <th>Đơn vị</th>
-                <th>Số lượng</th>
-                <th>Đơn giá</th>
-                <th>Thành tiền</th>
-            </tr>
-            <?php while ($item = $order_items->fetch_assoc()): ?>
+        <h2 class="h5 fw-bold mb-3">Chi tiết sản phẩm</h2>
+        <div class="table-responsive market-panel overflow-hidden mb-3">
+        <table class="table market-cart-table mb-0">
+            <thead>
                 <tr>
-                    <td><?= htmlspecialchars($item['tensp']); ?></td>
-                    <td><?= htmlspecialchars($item['donvi']); ?></td>
-                    <td><?= $item['soluong']; ?></td>
-                    <td><?= number_format($item['gia'], 0, ',', '.'); ?>đ</td>
-                    <td><?= number_format($item['gia'] * $item['soluong'], 0, ',', '.'); ?>đ</td>
+                    <th scope="col">Tên sản phẩm</th>
+                    <th scope="col">Đơn vị</th>
+                    <th scope="col">Số lượng</th>
+                    <th scope="col">Đơn giá</th>
+                    <th scope="col">Thành tiền</th>
                 </tr>
-            <?php endwhile; ?>
+            </thead>
+            <tbody>
+                <?php while ($item = $order_items->fetch_assoc()): ?>
+                    <tr>
+                        <td>
+                            <div class="market-cart-product">
+                                <?php $product_image = getProductImageUrl($item['image'] ?? ''); ?>
+                                <?php if ($product_image !== ''): ?>
+                                    <img src="<?= htmlspecialchars($product_image, ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy">
+                                <?php endif; ?>
+                                <span><?= htmlspecialchars($item['tensp']); ?></span>
+                            </div>
+                        </td>
+                        <td><?= htmlspecialchars($item['donvi']); ?></td>
+                        <td><?= $item['soluong']; ?></td>
+                        <td><?= number_format($item['gia'], 0, ',', '.'); ?>đ</td>
+                        <td><?= number_format($item['gia'] * $item['soluong'], 0, ',', '.'); ?>đ</td>
+                    </tr>
+                <?php endwhile; ?>
+            </tbody>
         </table>
+        </div>
 
-        <p><b>Tổng cộng: <span><?= number_format($order['tongtien'], 0, ',', '.'); ?>đ</span></b></p>
+        <p class="h5 fw-bold text-end">Tổng cộng: <span class="market-product-price"><?= number_format($order['tongtien'], 0, ',', '.'); ?>đ</span></p>
     <?php endif; ?>
 
-    <br>
- <a href="/quanlysieuthi/views/customer/dashboard.php">Quay lại mua sắm</a>
-
+        <a class="btn market-btn-primary px-4" href="/quanlysieuthi/views/customer/dashboard.php">Quay lại mua sắm</a>
+        </div>
+    </main>
 </body>
 </html>

@@ -6,108 +6,167 @@ $tong_tien = 0;
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bán Hàng Tại Quầy</title>
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
 </head>
-<body>
+<body class="market-page pos-page">
+    <div class="market-topline py-2">
+        <div class="pos-container">Hệ thống bán hàng tại quầy</div>
+    </div>
+    <header class="market-header">
+        <div class="pos-container pos-header">
+            <a class="market-brand" href="/quanlysieuthi/controller/staff/BanHangController.php"><span class="market-brand-mark">V</span>VQC Market <span class="pos-header-label">· Bán hàng</span></a>
+            <nav class="pos-nav" aria-label="Điều hướng nhân viên">
+                <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+                    <a href="/quanlysieuthi/controller/admin/ThongKeController.php">Trang quản trị</a>
+                <?php endif; ?>
+                <a href="/quanlysieuthi/controller/staff/QuanLyDonHangController.php">Quản lý đơn online</a>
+                <a href="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=lich_su">Lịch sử bán hàng</a>
+                <a href="/quanlysieuthi/controller/DiemDanhController.php">Điểm danh</a>
+                <a class="pos-logout" href="/quanlysieuthi/controller/XacThucController.php?action=logout">Đăng xuất</a>
+            </nav>
+        </div>
+    </header>
 
-    <h2>Phần Mềm Bán Hàng Tại Quầy (POS)</h2>
-    <p>
-        <a href="/quanlysieuthi/controller/staff/QuanLyDonHangController.php">Quản lý & Duyệt đơn hàng trực tuyến</a> | 
-        <a href="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=lich_su">Lịch sử bán hàng</a> |
-        <a href="/quanlysieuthi/controller/DiemDanhController.php" style="font-weight: bold; color: #007bff;"> Điểm danh</a> |
-        <a href="/quanlysieuthi/controller/XacThucController.php?action=logout" style="color: red;">Đăng xuất</a>
-    </p>
-    <hr>
-    
-    <form action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=them" method="POST">
-        <b>Nhập mã vạch hoặc mã sản phẩm:</b> <br>
-        <input type="text" name="ma_vach" size="30" autofocus required>
-        <button type="submit">Thêm vào giỏ</button>
-    </form>
+    <main class="pos-container pos-main">
+        <div class="pos-page-heading">
+            <div>
+                <div class="market-eyebrow">Quầy thu ngân</div>
+                <h1 class="market-section-title">Bán hàng tại quầy</h1>
+            </div>
+            <span class="pos-live"><span></span> Đang hoạt động</span>
+        </div>
 
-    <br>
-    <h3>Hóa đơn tạm tính</h3>
-    <table border="1" cellpadding="8" cellspacing="0">
-        <tr>
-            <th>Tên sản phẩm</th>
-            <th>Đơn giá</th>
-            <th>Số lượng</th>
-            <th>Thành tiền</th>
-        </tr>
-        <?php if (!empty($gio_hang_pos)): ?>
-            <?php foreach ($gio_hang_pos as $item): 
-                $thanh_tien = $item['gia_sp'] * $item['so_luong'];
-                $tong_tien += $thanh_tien;
-            ?>
-                <tr>
-                    <td><?= htmlspecialchars($item['ten_sp']); ?></td>
-                    <td><?= number_format($item['gia_sp'], 0, ',', '.'); ?>đ</td>
-                    <td><?= $item['so_luong']; ?></td>
-                    <td><?= number_format($thanh_tien, 0, ',', '.'); ?>đ</td>
-                </tr>
-            <?php endforeach; ?>
-        <?php else: ?>
-            <tr><td colspan="4">Chưa có sản phẩm nào trong hóa đơn.</td></tr>
-        <?php endif; ?>
-    </table>
+        <section class="pos-panel pos-scan-panel">
+            <form class="pos-scan-form" action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=them" method="POST">
+                <label for="ma_vach">Nhập mã vạch hoặc mã sản phẩm</label>
+                <div class="pos-scan-controls">
+                    <input id="ma_vach" type="text" name="ma_vach" placeholder="Ví dụ: SP201" autofocus required>
+                    <button class="pos-button pos-button-primary" type="submit">+ Thêm vào hóa đơn</button>
+                </div>
+            </form>
+        </section>
 
-    <p><b>Tổng tiền cần thanh toán: <span style="color: red;"><?= number_format($tong_tien, 0, ',', '.'); ?>đ</span></b></p>
+        <div class="pos-workspace">
+            <section class="pos-panel pos-receipt">
+                <div class="pos-panel-heading">
+                    <div>
+                        <div class="market-eyebrow">Giao dịch hiện tại</div>
+                        <h2>Hóa đơn tạm tính</h2>
+                    </div>
+                    <span class="pos-item-count"><?= count($gio_hang_pos ?? []); ?> sản phẩm</span>
+                </div>
+                <div class="pos-table-wrap">
+                    <table class="pos-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Tên sản phẩm</th>
+                                <th scope="col">Đơn giá</th>
+                                <th scope="col">SL</th>
+                                <th scope="col">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($gio_hang_pos)): ?>
+                                <?php foreach ($gio_hang_pos as $item):
+                                    $thanh_tien = $item['gia_sp'] * $item['so_luong'];
+                                    $tong_tien += $thanh_tien;
+                                ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars($item['ten_sp']); ?></td>
+                                        <td><?= number_format($item['gia_sp'], 0, ',', '.'); ?>đ</td>
+                                        <td><?= $item['so_luong']; ?></td>
+                                        <td class="pos-price"><?= number_format($thanh_tien, 0, ',', '.'); ?>đ</td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr><td class="pos-empty" colspan="4">Chưa có sản phẩm nào trong hóa đơn.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pos-total">
+                    <span>Tổng tiền cần thanh toán</span>
+                    <strong><?= number_format($tong_tien, 0, ',', '.'); ?>đ</strong>
+                </div>
+                <?php if (!empty($gio_hang_pos)): ?>
+                    <a class="pos-clear-link" href="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=xoagio">Xóa trắng hóa đơn này</a>
+                <?php endif; ?>
+            </section>
 
-    <?php if (!empty($gio_hang_pos)): ?>
-        <p><a href="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=xoagio" style="color: red;">Xóa trắng hóa đơn này</a></p>
-    <?php endif; ?>
+            <section class="pos-panel pos-payment">
+                <div class="pos-panel-heading">
+                    <div>
+                        <div class="market-eyebrow">Hoàn tất giao dịch</div>
+                        <h2>Thanh toán</h2>
+                    </div>
+                    <span class="pos-payment-icon" aria-hidden="true">$</span>
+                </div>
+                <form action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=thanhtoan" method="POST">
+                    <label class="pos-label" for="sdt_khach">Số điện thoại khách</label>
+                    <input class="pos-input" id="sdt_khach" type="text" name="sdt_khach" value="0933999888" required>
 
-    <hr>
-    <h3>Thông tin thanh toán của khách</h3>
-    <form action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=thanhtoan" method="POST">
-        <p>
-            Số điện thoại khách: <br>
-            <input type="text" name="sdt_khach" value="0933999888" required>
-        </p>
-        <p>
-            Tên khách hàng: <br>
-            <input type="text" name="ten_khach" value="Khách vãng lai" required>
-        </p>
-        <p>
-            Hình thức thanh toán: <br>
-            <input type="radio" name="phuong_thuc_thanh_toan" value="tienmat" checked> Tiền mặt <br>
-            <input type="radio" name="phuong_thuc_thanh_toan" value="chuyenkhoan"> Chuyển khoản <br>
-            <input type="radio" name="phuong_thuc_thanh_toan" value="the"> Thẻ ngân hàng
-        </p>
-        <p>
-            <button type="submit">Xác nhận thanh toán & In hóa đơn</button>
-        </p>
-    </form>
+                    <label class="pos-label" for="ten_khach">Tên khách hàng</label>
+                    <input class="pos-input" id="ten_khach" type="text" name="ten_khach" value="Khách vãng lai" required>
 
-    <hr>
-    <h3>Danh sách sản phẩm trong siêu thị</h3>
-    <table border="1" cellpadding="6" cellspacing="0">
-        <tr>
-            <th>Mã SP</th>
-            <th>Tên sản phẩm</th>
-            <th>Giá bán</th>
-            <th>Thao tác</th>
-        </tr>
-        <?php if (isset($ket_qua) && $ket_qua->num_rows > 0): ?>
-            <?php while ($sp = $ket_qua->fetch_assoc()): ?>
-                <tr>
-                    <td><?= $sp['id']; ?></td>
-                    <td><?= htmlspecialchars($sp['tensp']); ?></td>
-                    <td><?= number_format($sp['giasp'], 0, ',', '.'); ?>đ</td>
-                    <td>
-                        <form action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=them" method="POST" style="margin:0;">
-                            <input type="hidden" name="ma_vach" value="<?= $sp['id']; ?>">
-                            <button type="submit">Chọn mua</button>
-                        </form>
-                    </td>
-                </tr>
-            <?php endwhile; ?>
-        <?php else: ?>
-            <tr>
-                <td colspan="4" style="text-align: center; color: red;">Chưa có sản phẩm nào trong cơ sở dữ liệu!</td>
-            </tr>
-        <?php endif; ?>
-    </table>
+                    <fieldset class="pos-payment-methods">
+                        <legend>Hình thức thanh toán</legend>
+                        <label><input type="radio" name="phuong_thuc_thanh_toan" value="tienmat" checked> Tiền mặt</label>
+                        <label><input type="radio" name="phuong_thuc_thanh_toan" value="chuyenkhoan"> Chuyển khoản</label>
+                        <label><input type="radio" name="phuong_thuc_thanh_toan" value="the"> Thẻ ngân hàng</label>
+                    </fieldset>
+                    <button class="pos-button pos-button-primary pos-pay-button" type="submit">Xác nhận thanh toán &amp; In hóa đơn</button>
+                </form>
+            </section>
+        </div>
 
+        <section class="pos-panel pos-products">
+            <div class="pos-panel-heading">
+                <div>
+                    <div class="market-eyebrow">Danh mục hàng hóa</div>
+                    <h2>Danh sách sản phẩm trong siêu thị</h2>
+                </div>
+            </div>
+            <div class="pos-table-wrap">
+                <table class="pos-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Ảnh</th>
+                            <th scope="col">Mã SP</th>
+                            <th scope="col">Tên sản phẩm</th>
+                            <th scope="col">Giá bán</th>
+                            <th scope="col">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (isset($ket_qua) && $ket_qua->num_rows > 0): ?>
+                            <?php while ($sp = $ket_qua->fetch_assoc()): ?>
+                                <?php $product_image = getProductImageUrl($sp['image'] ?? ''); ?>
+                                <tr>
+                                    <td>
+                                        <?php if ($product_image !== ''): ?>
+                                            <img class="pos-product-thumb" src="<?= htmlspecialchars($product_image, ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy">
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><span class="pos-product-code"><?= htmlspecialchars($sp['id']); ?></span></td>
+                                    <td class="pos-product-name"><?= htmlspecialchars($sp['tensp']); ?></td>
+                                    <td class="pos-price"><?= number_format($sp['giasp'], 0, ',', '.'); ?>đ</td>
+                                    <td>
+                                        <form action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=them" method="POST">
+                                            <input type="hidden" name="ma_vach" value="<?= htmlspecialchars($sp['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                            <button class="pos-button pos-button-outline" type="submit">Chọn mua</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endwhile; ?>
+                        <?php else: ?>
+                            <tr><td class="pos-empty" colspan="5">Chưa có sản phẩm nào trong cơ sở dữ liệu!</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

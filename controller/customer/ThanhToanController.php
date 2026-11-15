@@ -7,18 +7,18 @@ require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../models/customer/ThanhToanModel.php";
 
 class ThanhToanController {
-    private $conn;
+    private $ketNoiCSDL;
     private $thanhToanModel;
 
-    public function __construct($db) {
-        $this->conn = $db;
-        $this->thanhToanModel = new ThanhToanModel($db);
+    public function __construct($ketNoiCSDL) {
+        $this->ketNoiCSDL = $ketNoiCSDL;
+        $this->thanhToanModel = new ThanhToanModel($ketNoiCSDL);
     }
 
     public function handleRequest() {
-        $action = isset($_GET['action']) ? $_GET['action'] : 'form_thanh_toan';
+        $hanhDong = isset($_GET['action']) ? $_GET['action'] : 'form_thanh_toan';
 
-        switch ($action) {
+        switch ($hanhDong) {
             case 'xu_ly':
                 $this->xuLyThanhToan();
                 break;
@@ -40,16 +40,35 @@ class ThanhToanController {
         }
     }
 
+    private function getMaKhachHangDangNhap() {
+        if (($_SESSION['user_role'] ?? '') !== 'customer' || empty($_SESSION['user_id'])) {
+            return '';
+        }
+
+        $thongTinKhachHang = $this->thanhToanModel->getKhachHangIdTheoTaiKhoan($_SESSION['user_id']);
+        if (!$thongTinKhachHang) {
+            return '';
+        }
+
+        $_SESSION['customer_id'] = $thongTinKhachHang['id'];
+        return $thongTinKhachHang['id'];
+    }
+
     public function formThanhToan() {
-        $cart = isset($_SESSION['cart']) ? $_SESSION['cart'] : [];
-        if (empty($cart)) {
+        if (empty($this->getMaKhachHangDangNhap())) {
+            header("Location: /quanlysieuthi/views/auth/login.php");
+            exit();
+        }
+
+        $gioHang = isset($_SESSION['cart']) ? $_SESSION['cart'] : [];
+        if (empty($gioHang)) {
             header("Location: /quanlysieuthi/views/customer/dashboard.php");
             exit();
         }
         
-        $tong_tien = 0;
-        foreach ($cart as $item) {
-            $tong_tien += $item['giasp'] * $item['soluong'];
+        $tongTien = 0;
+        foreach ($gioHang as $sanPhamTrongGio) {
+            $tongTien += $sanPhamTrongGio['giasp'] * $sanPhamTrongGio['soluong'];
         }
 
         require_once __DIR__ . "/../../views/customer/thanhtoan.php";
@@ -57,138 +76,165 @@ class ThanhToanController {
 
     public function xuLyThanhToan() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $ten_nguoinhan = trim($_POST['ten_nguoinhan'] ?? '');
-            $sdt_nguoinhan = trim($_POST['sdt_nguoinhan'] ?? '');
-            $diachi = trim($_POST['diachi'] ?? '');
-            $phuongthuc_thanhtoan = $_POST['phuongthuc_thanhtoan'] ?? '';
+            $maKhachHang = $this->getMaKhachHangDangNhap();
+            if (empty($maKhachHang)) {
+                header("Location: /quanlysieuthi/views/auth/login.php");
+                exit();
+            }
 
-            if (!in_array($phuongthuc_thanhtoan, ['tienmat', 'chuyenkhoan'], true)) {
+            $tenNguoiNhan = trim($_POST['ten_nguoinhan'] ?? '');
+            $soDienThoaiNguoiNhan = trim($_POST['sdt_nguoinhan'] ?? '');
+            $diaChi = trim($_POST['diachi'] ?? '');
+            $phuongThucThanhToan = $_POST['phuongthuc_thanhtoan'] ?? '';
+
+            if ($tenNguoiNhan === '' || $soDienThoaiNguoiNhan === '' || $diaChi === '') {
+                http_response_code(400);
+                exit('Vui lòng nhập đầy đủ thông tin người nhận.');
+            }
+
+            if (!in_array($phuongThucThanhToan, ['tienmat', 'chuyenkhoan'], true)) {
                 http_response_code(400);
                 exit('Phương thức thanh toán không hợp lệ.');
             }
 
-            $cart = isset($_SESSION['cart']) ? $_SESSION['cart'] : [];
-            if (empty($cart)) {
+            $gioHang = isset($_SESSION['cart']) ? $_SESSION['cart'] : [];
+            if (empty($gioHang)) {
                 header("Location: /quanlysieuthi/views/customer/dashboard.php");
                 exit();
             }
 
-            $tong_tien = 0;
-            foreach ($cart as $item) {
-                $tong_tien += $item['giasp'] * $item['soluong'];
+            $tongTien = 0;
+            foreach ($gioHang as $sanPhamTrongGio) {
+                $tongTien += $sanPhamTrongGio['giasp'] * $sanPhamTrongGio['soluong'];
             }
 
-            $this->conn->begin_transaction();
+            $this->ketNoiCSDL->begin_transaction();
 
             try {
-                $row_kh = $this->thanhToanModel->getKhachHangIdTheoSoDienThoai($sdt_nguoinhan);
-                if ($row_kh) {
-                    $id_khachhang = $row_kh['id'];
-                } else {
-                    $id_khachhang = 'KH' . rand(100, 999);
-                    $this->thanhToanModel->themKhachHang($id_khachhang, $ten_nguoinhan, $sdt_nguoinhan, $diachi);
+                foreach ($gioHang as $maSanPham => $sanPhamTrongGio) {
+                    if (!$this->thanhToanModel->kiemTraSanPhamDangBan($maSanPham)) {
+                        throw new RuntimeException('Một sản phẩm trong giỏ đã ngừng bán. Vui lòng cập nhật lại giỏ hàng.');
+                    }
                 }
 
-                $id_donhang = 'DH' . rand(1000, 9999);
-                $loai_don = 'online';
-                $trangthai_donhang = 'choxacnhan';
-                $trangthai_thanhtoan = 'chuathanhtoan';
+                $maDonHang = 'DH' . rand(1000, 9999);
+                $loaiDonHang = 'online';
+                $trangThaiDonHang = 'choxacnhan';
+                $trangThaiThanhToan = 'chuathanhtoan';
 
-                $this->thanhToanModel->taoDonHang($id_donhang, $id_khachhang, $loai_don, $trangthai_donhang, $ten_nguoinhan, $sdt_nguoinhan, $diachi, $tong_tien, $phuongthuc_thanhtoan, $trangthai_thanhtoan);
+                $this->thanhToanModel->taoDonHang($maDonHang, $maKhachHang, $loaiDonHang, $trangThaiDonHang, $tenNguoiNhan, $soDienThoaiNguoiNhan, $diaChi, $tongTien, $phuongThucThanhToan, $trangThaiThanhToan);
 
-                foreach ($cart as $id_sp => $item) {
-                    $soluong = $item['soluong'];
-                    $gia = $item['giasp'];
+                foreach ($gioHang as $maSanPham => $sanPhamTrongGio) {
+                    $soLuong = $sanPhamTrongGio['soluong'];
+                    $donGia = $sanPhamTrongGio['giasp'];
 
-                    $this->thanhToanModel->themSanPhamDonHang($id_donhang, $id_sp, $soluong, $gia);
+                    $this->thanhToanModel->themSanPhamDonHang($maDonHang, $maSanPham, $soLuong, $donGia);
                 }
 
-                $this->conn->commit();
+                $this->ketNoiCSDL->commit();
 
-                $_SESSION['last_order_id'] = $id_donhang;
+                $_SESSION['last_order_id'] = $maDonHang;
                 unset($_SESSION['cart']);
 
                 header("Location: /quanlysieuthi/controller/customer/ThanhToanController.php?action=hoan_tat");
                 exit();
 
-            } catch (Exception $e) {
-                $this->conn->rollback();
-                echo "Lỗi đặt hàng: " . $e->getMessage();
+            } catch (Exception $loi) {
+                $this->ketNoiCSDL->rollback();
+                $_SESSION['error'] = $loi->getMessage();
+                header("Location: /quanlysieuthi/controller/customer/CartController.php?action=index");
+                exit();
             }
         }
     }
 
     public function hienThiHoaDon() {
-        $id_donhang = isset($_SESSION['last_order_id']) ? $_SESSION['last_order_id'] : '';
-        if (empty($id_donhang)) {
+        $maDonHang = isset($_SESSION['last_order_id']) ? $_SESSION['last_order_id'] : '';
+        if (empty($maDonHang)) {
             header("Location: /quanlysieuthi/views/customer/dashboard.php");
             exit();
         }
 
-        $order = $this->thanhToanModel->getDonHang($id_donhang);
-        $order_items = $this->thanhToanModel->getSanPhamDonHang($id_donhang);
+        $order = $this->thanhToanModel->getDonHang($maDonHang);
+        $order_items = $this->thanhToanModel->getSanPhamDonHang($maDonHang);
 
         require_once __DIR__ . "/../../views/customer/order_success.php";
     }
 
-public function lichSuDonHang() {
+    public function lichSuDonHang() {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
         
-        $id_khachhang = isset($_SESSION['customer_id']) ? $_SESSION['customer_id'] : '';
+        $maKhachHang = $this->getMaKhachHangDangNhap();
+        if (empty($maKhachHang)) {
+            header("Location: /quanlysieuthi/views/auth/login.php");
+            exit();
+        }
 
-        $result_orders = $this->thanhToanModel->getDonHangTheoKhachHang($id_khachhang);
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        $csrfToken = $_SESSION['csrf_token'];
+        $cacDonHang = $this->thanhToanModel->getDonHangTheoKhachHang($maKhachHang);
 
         require_once __DIR__ . "/../../views/customer/lich_su_don_hang.php";
     }
 
     public function huyDonHang() {
-        $id_donhang = isset($_GET['id']) ? $_GET['id'] : '';
-
-        if (!empty($id_donhang)) {
-            $result = $this->thanhToanModel->getTrangThaiDonHang($id_donhang);
-
-            if ($result->num_rows > 0) {
-                $row = $result->fetch_assoc();
-                if ($row['trangthai_donhang'] == 'choxacnhan') {
-                    $this->thanhToanModel->huyDonHang($id_donhang);
-                }
-            }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức yêu cầu không được hỗ trợ.');
         }
 
+        $maKhachHang = $this->getMaKhachHangDangNhap();
+        $sessionToken = $_SESSION['csrf_token'] ?? '';
+        $submittedToken = $_POST['csrf_token'] ?? '';
+        if ($maKhachHang === '' || $sessionToken === '' || !hash_equals($sessionToken, $submittedToken)) {
+            http_response_code(403);
+            exit('Yêu cầu không hợp lệ. Vui lòng tải lại trang và thử lại.');
+        }
+
+        $maDonHang = trim($_POST['id'] ?? '');
+        if ($maDonHang !== '') {
+            $this->thanhToanModel->huyDonHang(
+                $maDonHang,
+                $maKhachHang,
+                'Khách hàng chủ động hủy đơn hàng.'
+            );
+        }
         
         header("Location: /quanlysieuthi/controller/customer/ThanhToanController.php?action=lich_su");
         exit();
     }
-   public function muaLaiDonHang() {
-        $id_donhang = isset($_GET['id']) ? $_GET['id'] : '';
 
-        if (!empty($id_donhang)) {
-           
-            $result = $this->thanhToanModel->getChiTietDonHangDeMuaLai($id_donhang);
+    public function muaLaiDonHang() {
+        $maDonHang = isset($_GET['id']) ? $_GET['id'] : '';
 
-            if ($result->num_rows > 0) {
+        if (!empty($maDonHang)) {
+            $ketQuaTruyVan = $this->thanhToanModel->getChiTietDonHangDeMuaLai($maDonHang);
+
+            if ($ketQuaTruyVan->num_rows > 0) {
                 if (!isset($_SESSION['cart'])) {
                     $_SESSION['cart'] = [];
                 }
 
-                while ($item = $result->fetch_assoc()) {
-                    $id_sp = $item['id_sp'];
-                    $soluong = $item['soluong'];
-                    $gia = $item['gia'];
+                while ($chiTietSanPham = $ketQuaTruyVan->fetch_assoc()) {
+                    $maSanPham = $chiTietSanPham['id_sp'];
+                    $soLuong = $chiTietSanPham['soluong'];
+                    $donGia = $chiTietSanPham['gia'];
 
-                    $tensp = $item['tensp'] ? $item['tensp'] : 'Sản phẩm';
-                    $donvi = $item['donvi'] ? $item['donvi'] : '';
+                    $tenSanPham = $chiTietSanPham['tensp'] ? $chiTietSanPham['tensp'] : 'Sản phẩm';
+                    $donVi = $chiTietSanPham['donvi'] ? $chiTietSanPham['donvi'] : '';
 
-                    if (isset($_SESSION['cart'][$id_sp])) {
-                        $_SESSION['cart'][$id_sp]['soluong'] += $soluong;
+                    if (isset($_SESSION['cart'][$maSanPham])) {
+                        $_SESSION['cart'][$maSanPham]['soluong'] += $soLuong;
                     } else {
-                        $_SESSION['cart'][$id_sp] = [
-                            'tensp' => $tensp,
-                            'soluong' => $soluong,
-                            'giasp' => $gia,
-                            'donvi' => $donvi 
+                        $_SESSION['cart'][$maSanPham] = [
+                            'tensp' => $tenSanPham,
+                            'soluong' => $soLuong,
+                            'giasp' => $donGia,
+                            'donvi' => $donVi
                         ];
                     }
                 }
@@ -196,11 +242,10 @@ public function lichSuDonHang() {
         }
         session_write_close();
         
-       header("Location: /quanlysieuthi/controller/customer/CartController.php?action=index");
-exit();
+        header("Location: /quanlysieuthi/controller/customer/CartController.php?action=index");
+        exit();
     }
 }
 
 $thanhToanController = new ThanhToanController($conn);
 $thanhToanController->handleRequest();
-?>

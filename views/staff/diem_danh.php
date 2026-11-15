@@ -5,14 +5,20 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title> Điểm Danh</title>
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
 </head>
-<body>
+<body class="market-page backoffice-page">
 
+    <main class="backoffice-main">
     <h2> Điểm Danh </h2>
-    <p>
+    <p class="backoffice-nav">
         <a href="/quanlysieuthi/controller/staff/BanHangController.php">Trang Bán Hàng (POS)</a> | 
         <a href="/quanlysieuthi/controller/staff/QuanLyDonHangController.php">Quản Lý Đơn Hàng Online</a>
+        <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+            | <a href="/quanlysieuthi/controller/admin/ThongKeController.php">Quay về trang quản trị</a>
+        <?php endif; ?>
     </p>
     <hr>
 
@@ -31,7 +37,8 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
         <?php endif; ?>
     </p>
 
-    <table border="1" cellpadding="8" cellspacing="0">
+    <section class="backoffice-panel backoffice-table-wrap">
+    <table class="backoffice-table">
         <tr>
             <th>STT</th>
             <th>Ngày làm</th>
@@ -74,13 +81,13 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                         <?php elseif (isset($form_nhap_ly_do_id) && $form_nhap_ly_do_id == $row['id']): ?>
                             <form action="/quanlysieuthi/controller/DiemDanhController.php?hanh_dong=luu_diemdanh&amp;id=<?= $row['id']; ?>&amp;week=<?= urlencode($ngay_bat_dau); ?>" method="POST" style="margin:0;">
                                 <span style="color: red; font-size: 12px;">Bạn đã đến muộn! Vui lòng nhập lý do:</span><br>
-                                <input type="text" name="ghichu" placeholder="Nhập lý do đi muộn..." size="20" required>
-                                <button type="submit">Gửi lý do</button>
+                                <input class="backoffice-input" type="text" name="ghichu" placeholder="Nhập lý do đi muộn..." size="20" required>
+                                <button class="backoffice-button" type="submit">Gửi lý do</button>
                             </form>
                         <?php else: ?>
                             <!-- Nút check-in ban đầu -->
                             <form action="/quanlysieuthi/controller/DiemDanhController.php?hanh_dong=kiemtra&amp;id=<?= $row['id']; ?>&amp;week=<?= urlencode($ngay_bat_dau); ?>" method="POST" style="margin:0;">
-                                <button type="submit">Check-in ngay</button>
+                                <button class="backoffice-button" type="submit">Check-in ngay</button>
                             </form>
                         <?php endif; ?>
                     </td>
@@ -92,6 +99,8 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
             </tr>
         <?php endif; ?>
     </table>
+    </section>
+    </main>
 
 </body>
 </html>

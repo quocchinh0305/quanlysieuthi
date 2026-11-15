@@ -5,21 +5,27 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quản Lý Tồn Kho & Kiểm Kê</title>
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
 </head>
-<body>
+<body class="market-page backoffice-page">
 
-    <h2>Quản Lý Tồn Kho & Cảnh Báo Hạn Sử Dụng (FIFO)</h2>
+    <main class="backoffice-main">
+    <h2>Quản Lý Tồn Kho & Cảnh Báo Hạn Sử Dụng</h2>
 
     <?php if (isset($_GET['msg']) && in_array($_GET['msg'], ['nhap_thanh_cong', 'nhap_nhieu_thanh_cong'], true)): ?>
-        <p><b>Thêm phiếu nhập kho thành công!</b></p>
+        <p class="backoffice-notice backoffice-notice-success"><b>Thêm phiếu nhập kho thành công!</b></p>
     <?php endif; ?>
 
     <?php if (isset($_GET['msg']) && in_array($_GET['msg'], ['xuat_thanh_cong', 'xuat_nhieu_thanh_cong'], true)): ?>
-        <p><b>Lập phiếu xuất kho thành công!</b></p>
+        <p class="backoffice-notice backoffice-notice-success"><b>Lập phiếu xuất kho thành công!</b></p>
     <?php endif; ?>
 
-    <p>
+    <p class="backoffice-nav">
+        <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+            <a href="/quanlysieuthi/controller/admin/ThongKeController.php">&larr; Quay về trang quản trị</a> |
+        <?php endif; ?>
         <a href="/quanlysieuthi/controller/inventory/KhoHangController.php?hanh_dong=form_nhap">+ Lập Phiếu Nhập Kho</a> | 
         <a href="/quanlysieuthi/controller/inventory/KhoHangController.php?hanh_dong=form_xuat">+ Lập Phiếu Xuất Kho</a> | 
         <a href="/quanlysieuthi/controller/inventory/KhoHangController.php?hanh_dong=lich_su">Lịch sử nhập xuất kho</a> |
@@ -29,7 +35,8 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
     <hr>
 
     <h3>Danh Sách Lô Hàng Trong Kho</h3>
-    <table border="1" cellpadding="8" cellspacing="0">
+    <section class="backoffice-panel backoffice-table-wrap">
+    <table class="backoffice-table">
         <tr>
             <th>Mã Lô</th>
             <th>Tên sản phẩm</th>
@@ -84,6 +91,8 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
             </tr>
         <?php endif; ?>
     </table>
+    </section>
+    </main>
 
 </body>
 </html>

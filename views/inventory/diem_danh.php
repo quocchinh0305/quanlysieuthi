@@ -5,13 +5,19 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Điểm Danh Thủ Kho</title>
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
 </head>
-<body>
+<body class="market-page backoffice-page">
 
+    <main class="backoffice-main">
     <h2>Điểm Danh & Lịch Làm Việc Thủ Kho</h2>
-    <p>
+    <p class="backoffice-nav">
         <a href="/quanlysieuthi/controller/inventory/KhoHangController.php">Quản Lý Kho Hàng</a>
+        <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+            | <a href="/quanlysieuthi/controller/admin/ThongKeController.php">Quay về trang quản trị</a>
+        <?php endif; ?>
     </p>
     <hr>
 
@@ -28,7 +34,8 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
         <p><b>Thủ kho:</b> <?= htmlspecialchars($nhan_vien['hoten']); ?> (<?= htmlspecialchars($nhan_vien['chucvu']); ?>)</p>
     <?php endif; ?>
 
-    <table border="1" cellpadding="8" cellspacing="0">
+    <section class="backoffice-panel backoffice-table-wrap">
+    <table class="backoffice-table">
         <tr>
             <th>Ngày làm</th>
             <th>Mã ca</th>
@@ -49,21 +56,28 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                     <td>
                         <?php 
                             $tt = $lich['trangthai_diemdanh'];
-                            if ($tt == 'chuadiemdan') echo 'Chưa điểm danh';
+                            if ($tt == 'chuadiemdanh') echo 'Chưa điểm danh';
                             elseif ($tt == 'dunggio') echo 'Đã điểm danh (Đúng giờ)';
                             elseif ($tt == 'dimuon') echo 'Đã điểm danh (Đi muộn)';
                             elseif ($tt == 'vangmat') echo 'Vắng mặt';
-                            else echo $tt;
+                            else echo htmlspecialchars((string) $tt, ENT_QUOTES, 'UTF-8');
                         ?>
                     </td>
                     <td>
-                        <?php if ($lich['trangthai_diemdanh'] == 'chuadiemdan' && $lich['ngaylam'] == date('Y-m-d')): ?>
-                            <form action="DiemDanhController.php?hanh_dong=check_in" method="POST" style="margin:0;">
-                                <input type="hidden" name="id_lich" value="<?= $lich['id']; ?>">
-                                <button type="submit">Check-in Ngay</button>
+                        <?php
+                            $da_diem_danh = in_array($tt, ['dunggio', 'dimuon', 'vangmat'], true);
+                            $ngay_hom_nay = date('Y-m-d');
+                        ?>
+                        <?php if ($da_diem_danh): ?>
+                            <i>Đã hoàn tất</i>
+                        <?php elseif ($lich['ngaylam'] === $ngay_hom_nay && date('H:i:s') < date('H:i:s', strtotime($lich['giobatdau'] . ' -30 minutes'))): ?>
+                            <i>Chưa đến giờ điểm danh</i>
+                        <?php elseif ($lich['ngaylam'] === $ngay_hom_nay): ?>
+                            <form action="DiemDanhController.php?hanh_dong=kiemtra&amp;id=<?= (int) $lich['id']; ?>" method="POST" style="margin:0;">
+                                <button class="backoffice-button" type="submit">Check-in ngay</button>
                             </form>
                         <?php else: ?>
-                            <i><?= ($lich['ngaylam'] == date('Y-m-d')) ? 'Đã hoàn tất' : 'Ngoài ngày hiện tại'; ?></i>
+                            <i><?= $lich['ngaylam'] > $ngay_hom_nay ? 'Chưa đến ngày làm việc' : 'Đã quá ngày làm việc'; ?></i>
                         <?php endif; ?>
                     </td>
                 </tr>
@@ -74,6 +88,8 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
             </tr>
         <?php endif; ?>
     </table>
+    </section>
+    </main>
 
 </body>
 </html>

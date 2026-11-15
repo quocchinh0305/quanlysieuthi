@@ -9,81 +9,123 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hồ sơ của tôi - VQC</title>
+    <link rel="stylesheet" href="/quanlysieuthi/assets/css/customer-account.css">
 </head>
-<body>
+<body class="account-page">
+    <header class="account-header">
+        <a class="account-brand" href="/quanlysieuthi/views/customer/dashboard.php">
+            <span class="account-brand-mark">V</span> VQC Market
+        </a>
+        <nav class="account-nav" aria-label="Điều hướng tài khoản">
+            <a href="/quanlysieuthi/views/customer/dashboard.php">Trang chủ</a>
+            <a href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=lich_su">Đơn hàng</a>
+            <a href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=index">Giỏ hàng</a>
+            <a class="account-logout" href="/quanlysieuthi/controller/XacThucController.php?action=logout">Đăng xuất</a>
+        </nav>
+    </header>
 
-    <div>
-        <a href="/quanlysieuthi/views/customer/dashboard.php">&larr; Quay lại trang chủ</a> | 
-        <a href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=lich_su">Lịch sử đơn hàng</a> | 
-        <a href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=index">Giỏ hàng</a> | 
-        <a href="/quanlysieuthi/controller/XacThucController.php?action=logout" style="color: red;">Đăng xuất</a>
-    </div>
-
-    <hr>
-
-    <main>
-        <h3>Hồ Sơ Của Tôi</h3>
-        <p>Quản lý thông tin profile và bảo mật tài khoản cá nhân</p>
+    <main class="account-main">
+        <div class="account-heading">
+            <p class="account-eyebrow">TÀI KHOẢN CỦA BẠN</p>
+            <h1>Hồ sơ của tôi</h1>
+            <p>Quản lý thông tin cá nhân và bảo mật tài khoản.</p>
+        </div>
 
         <?php if (isset($_SESSION['success_msg'])): ?>
-            <p style="color: green; font-weight: bold;">
-                <?= htmlspecialchars($_SESSION['success_msg']); unset($_SESSION['success_msg']); ?>
-            </p>
+            <div class="account-notice account-notice-success" role="status">
+                <?= htmlspecialchars($_SESSION['success_msg'], ENT_QUOTES, 'UTF-8'); unset($_SESSION['success_msg']); ?>
+            </div>
         <?php endif; ?>
 
         <?php if (isset($_SESSION['error_msg'])): ?>
-            <p style="color: red; font-weight: bold;">
-                <?= htmlspecialchars($_SESSION['error_msg']); unset($_SESSION['error_msg']); ?>
-            </p>
+            <div class="account-notice account-notice-error" role="alert">
+                <?= htmlspecialchars($_SESSION['error_msg'], ENT_QUOTES, 'UTF-8'); unset($_SESSION['error_msg']); ?>
+            </div>
         <?php endif; ?>
 
         <?php if (isset($khachhang) && $khachhang): ?>
-            <form action="/quanlysieuthi/controller/customer/KhachHangController.php?action=update_tai_khoan" method="POST">
-                
-                <p>
-                    <label><strong>Họ và tên:</strong></label><br>
-                    <input type="text" name="hoten" value="<?= htmlspecialchars($khachhang['hoten']); ?>" required>
-                </p>
+            <div class="account-grid">
+                <section class="account-card">
+                    <div class="account-card-heading">
+                        <span class="account-icon" aria-hidden="true">01</span>
+                        <div>
+                            <h2>Thông tin cá nhân</h2>
+                            <p>Cập nhật thông tin liên hệ của bạn.</p>
+                        </div>
+                    </div>
 
-                <p>
-                    <label><strong>Email:</strong></label><br>
-                    <span><?= htmlspecialchars($khachhang['email'] ?? 'Chưa cập nhật'); ?></span>
-                </p>
+                    <form class="account-form" action="/quanlysieuthi/controller/customer/KhachHangController.php?action=updateTaiKhoan" method="POST">
+                        <div class="account-field">
+                            <label for="hoten">Họ và tên</label>
+                            <input id="hoten" type="text" name="hoten" value="<?= htmlspecialchars($khachhang['hoten'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" autocomplete="name" required>
+                        </div>
 
-                <p>
-                    <label><strong>Số điện thoại:</strong></label><br>
-                    <input type="text" name="sodienthoai" value="<?= htmlspecialchars($khachhang['sodienthoai'] ?? ''); ?>">
-                </p>
+                        <div class="account-field">
+                            <label for="email">Email</label>
+                            <input id="email" type="email" value="<?= htmlspecialchars($khachhang['email'] ?? 'Chưa cập nhật', ENT_QUOTES, 'UTF-8'); ?>" readonly>
+                            <small>Email được dùng để đăng nhập và không thể thay đổi tại đây.</small>
+                        </div>
 
-                <p>
-                    <label><strong>Địa chỉ:</strong></label><br>
-                    <input type="text" name="diachi" value="<?= htmlspecialchars($khachhang['diachi'] ?? ''); ?>" style="width: 300px;">
-                </p>
+                        <div class="account-field">
+                            <label for="sodienthoai">Số điện thoại</label>
+                            <input id="sodienthoai" type="tel" name="sodienthoai" value="<?= htmlspecialchars($khachhang['sodienthoai'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" autocomplete="tel">
+                        </div>
 
-                <p>
-                    <label><strong>Hạng thành viên:</strong></label><br>
-                    <span><?= htmlspecialchars($khachhang['hangthanhvien'] ?? 'Thường'); ?></span>
-                </p>
+                        <div class="account-field">
+                            <label for="diachi">Địa chỉ</label>
+                            <input id="diachi" type="text" name="diachi" value="<?= htmlspecialchars($khachhang['diachi'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" autocomplete="street-address">
+                        </div>
 
-                <p>
-                    <button type="submit">Lưu</button>
-                </p>
-            </form>
+                        <div class="account-member">
+                            <span>Hạng thành viên</span>
+                            <strong><?= htmlspecialchars($khachhang['hangthanhvien'] ?? 'Thường', ENT_QUOTES, 'UTF-8'); ?></strong>
+                        </div>
 
-            <hr>
+                        <button class="account-button" type="submit">Lưu thay đổi</button>
+                    </form>
+                </section>
 
-            <p>
-                <a href="/quanlysieuthi/controller/customer/KhachHangController.php?action=deleteTaiKhoan" 
-                   onclick="return confirm('CẢNH BÁO: Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản này không? Mọi dữ liệu sẽ mất hoàn toàn!');"
-                   style="color: red;">
-                   <u>Xóa tài khoản vĩnh viễn</u>
-                </a>
-            </p>
+                <div class="account-side">
+                    <section class="account-card">
+                        <div class="account-card-heading">
+                            <span class="account-icon account-icon-security" aria-hidden="true">02</span>
+                            <div>
+                                <h2>Đổi mật khẩu</h2>
+                                <p>Dùng mật khẩu mạnh để bảo vệ tài khoản.</p>
+                            </div>
+                        </div>
 
+                        <form class="account-form" action="/quanlysieuthi/controller/customer/KhachHangController.php?action=doiMatKhau" method="POST">
+                            <div class="account-field">
+                                <label for="matkhau-hien-tai">Mật khẩu hiện tại</label>
+                                <input id="matkhau-hien-tai" type="password" name="matkhau_hien_tai" autocomplete="current-password" required>
+                            </div>
+                            <div class="account-field">
+                                <label for="matkhau-moi">Mật khẩu mới</label>
+                                <input id="matkhau-moi" type="password" name="matkhau_moi" minlength="8" autocomplete="new-password" required>
+                                <small>Mật khẩu cần có ít nhất 8 ký tự.</small>
+                            </div>
+                            <div class="account-field">
+                                <label for="xac-nhan-matkhau">Xác nhận mật khẩu mới</label>
+                                <input id="xac-nhan-matkhau" type="password" name="xac_nhan_matkhau" minlength="8" autocomplete="new-password" required>
+                            </div>
+                            <button class="account-button account-button-secondary" type="submit">Cập nhật mật khẩu</button>
+                        </form>
+                    </section>
+
+                    <section class="account-danger">
+                        <h2>Xóa tài khoản</h2>
+                        <p>Thao tác này sẽ xóa vĩnh viễn tài khoản và không thể hoàn tác.</p>
+                        <a href="/quanlysieuthi/controller/customer/KhachHangController.php?action=deleteTaiKhoan"
+                           onclick="return confirm('CẢNH BÁO: Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản này không? Mọi dữ liệu sẽ mất hoàn toàn!');">
+                            Xóa tài khoản vĩnh viễn
+                        </a>
+                    </section>
+                </div>
+            </div>
         <?php else: ?>
-            <p>Không tìm thấy thông tin tài khoản.</p>
+            <div class="account-notice account-notice-error" role="alert">Không tìm thấy thông tin tài khoản.</div>
         <?php endif; ?>
     </main>
-
 </body>
 </html>

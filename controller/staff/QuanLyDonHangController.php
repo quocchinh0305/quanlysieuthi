@@ -6,6 +6,15 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../models/staff/QuanLyDonHangModel.php";
 
+if (empty($_SESSION['user_id']) || !in_array($_SESSION['user_role'] ?? '', ['admin', 'staff'], true)) {
+    http_response_code(403);
+    exit('Bạn không có quyền quản lý đơn hàng.');
+}
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 class QuanLyDonHangController {
     private $conn;
     private $donHangModel;
@@ -17,7 +26,7 @@ class QuanLyDonHangController {
 
     public function xuLyYeuCau() {
         $hanh_dong = isset($_GET['hanh_dong']) ? $_GET['hanh_dong'] : 'danh_sach';
-        $id = isset($_GET['id']) ? $_GET['id'] : '';
+        $id = trim($_POST['id'] ?? $_GET['id'] ?? '');
 
         switch ($hanh_dong) {
             case 'duyet':
@@ -29,6 +38,9 @@ class QuanLyDonHangController {
             case 'cap_nhat_thanh_toan':
                 $this->capNhatThanhToan();
                 break;
+            case 'cap_nhat_trang_thai':
+                $this->capNhatTrangThaiDonHang();
+                break;
             default:
                 $this->danhSach();
                 break;
@@ -37,10 +49,20 @@ class QuanLyDonHangController {
 
     public function danhSach() {
         $danh_sach_don = $this->donHangModel->getDonChoXacNhan();
+        $csrfToken = $_SESSION['csrf_token'];
+        $notice = $_SESSION['order_notice'] ?? '';
+        $error = $_SESSION['order_error'] ?? '';
+        unset($_SESSION['order_notice'], $_SESSION['order_error']);
         require_once __DIR__ . "/../../views/staff/quan_ly_don_hang.php";
     }
 
     public function duyetDon($id) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức yêu cầu không được hỗ trợ.');
+        }
+        $this->validateCsrfToken();
+
         $current_user_id = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : '';
 
         $res_nv = $this->donHangModel->getNhanVienIdTheoTaiKhoan($current_user_id);
@@ -55,6 +77,10 @@ class QuanLyDonHangController {
         $this->conn->begin_transaction();
 
         try {
+            if (!$this->donHangModel->getDonChoDuyetForUpdate($id)) {
+                throw new RuntimeException('Đơn hàng không còn ở trạng thái chờ xác nhận.');
+            }
+
             $result_items = $this->donHangModel->getSanPhamTrongDonHang($id);
 
             while ($row_item = $result_items->fetch_assoc()) {
@@ -64,21 +90,43 @@ class QuanLyDonHangController {
                 $this->donHangModel->truTonKho($sl_mua, $id_sp);
             }
 
-            $this->donHangModel->xacNhanDonHang($id_nhan_vien, $id);
+            if (!$this->donHangModel->xacNhanDonHang($id_nhan_vien, $id)) {
+                throw new RuntimeException('Không thể cập nhật trạng thái đơn hàng.');
+            }
 
             $this->conn->commit();
         } catch (Exception $e) {
             $this->conn->rollback();
-            http_response_code(409);
-            exit('Không thể duyệt đơn hàng: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'));
+            $_SESSION['order_error'] = 'Không thể duyệt đơn hàng: ' . $e->getMessage();
+            header("Location: QuanLyDonHangController.php");
+            exit();
         }
 
+        $_SESSION['order_notice'] = 'Đã duyệt đơn hàng.';
         header("Location: QuanLyDonHangController.php");
         exit();
     }
 
     public function huyDon($id) {
-        $this->donHangModel->huyDonHang($id);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức yêu cầu không được hỗ trợ.');
+        }
+
+        $this->validateCsrfToken();
+
+        $reason = trim($_POST['lydo_huy'] ?? '');
+        if ($reason === '' || mb_strlen($reason, 'UTF-8') > 500) {
+            $_SESSION['order_error'] = 'Vui lòng nhập lý do hủy đơn (tối đa 500 ký tự).';
+            header("Location: QuanLyDonHangController.php");
+            exit();
+        }
+
+        if (!$this->donHangModel->huyDonHang($id, $reason)) {
+            $_SESSION['order_error'] = 'Không thể hủy đơn này. Đơn có thể đã được xử lý trước đó.';
+        } else {
+            $_SESSION['order_notice'] = 'Đã hủy đơn và lưu lý do để khách hàng theo dõi.';
+        }
 
         header("Location: QuanLyDonHangController.php");
         exit();
@@ -95,6 +143,8 @@ class QuanLyDonHangController {
             exit('Phương thức yêu cầu không được hỗ trợ.');
         }
 
+        $this->validateCsrfToken();
+
         $id = trim($_POST['id'] ?? '');
         $trangThai = $_POST['trangthai_thanhtoan'] ?? '';
         if ($id === '' || !in_array($trangThai, ['dathanhtoan', 'chuathanhtoan'], true)) {
@@ -105,6 +155,41 @@ class QuanLyDonHangController {
         $this->donHangModel->capNhatTrangThaiThanhToan($id, $trangThai);
         header("Location: QuanLyDonHangController.php");
         exit();
+    }
+
+    public function capNhatTrangThaiDonHang() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức yêu cầu không được hỗ trợ.');
+        }
+        $this->validateCsrfToken();
+
+        $id = trim($_POST['id'] ?? '');
+        $trangThai = $_POST['trangthai_donhang'] ?? '';
+        $labels = [
+            'danggiao' => 'đang giao',
+            'dagiao' => 'đã giao và hoàn thành'
+        ];
+        if ($id === '' || !isset($labels[$trangThai])) {
+            http_response_code(400);
+            exit('Thông tin trạng thái đơn hàng không hợp lệ.');
+        }
+
+        if ($this->donHangModel->capNhatTrangThaiDonHang($id, $trangThai)) {
+            $_SESSION['order_notice'] = 'Đã cập nhật đơn hàng sang trạng thái ' . $labels[$trangThai] . '.';
+        } else {
+            $_SESSION['order_error'] = 'Không thể cập nhật đơn hàng. Vui lòng tải lại trang để kiểm tra trạng thái hiện tại.';
+        }
+        header("Location: QuanLyDonHangController.php");
+        exit();
+    }
+
+    private function validateCsrfToken() {
+        $submittedToken = $_POST['csrf_token'] ?? '';
+        if (!hash_equals($_SESSION['csrf_token'] ?? '', $submittedToken)) {
+            http_response_code(403);
+            exit('Yêu cầu không hợp lệ. Vui lòng tải lại trang và thử lại.');
+        }
     }
 }
 

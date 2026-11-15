@@ -7,14 +7,21 @@ class BanHangModel {
     }
 
     public function getDanhSachSanPham() {
-        return $this->conn->query("SELECT * FROM sanpham");
+        return $this->conn->query("SELECT * FROM sanpham WHERE trangthai = 'dangban'");
     }
 
     public function getSanPhamTheoMaVach($maVach) {
-        $stmt = $this->conn->prepare("SELECT * FROM sanpham WHERE mavach = ? OR id = ?");
+        $stmt = $this->conn->prepare("SELECT * FROM sanpham WHERE (mavach = ? OR id = ?) AND trangthai = 'dangban'");
         $stmt->bind_param("ss", $maVach, $maVach);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
+    }
+
+    public function kiemTraSanPhamDangBan($idSanPham) {
+        $stmt = $this->conn->prepare("SELECT id FROM sanpham WHERE id = ? AND trangthai = 'dangban' FOR UPDATE");
+        $stmt->bind_param("s", $idSanPham);
+        $stmt->execute();
+        return $stmt->get_result()->num_rows > 0;
     }
 
     public function getNhanVienIdTheoTaiKhoan($idTaiKhoan) {
@@ -24,7 +31,21 @@ class BanHangModel {
         return $stmt->get_result()->fetch_assoc();
     }
 
-    public function getThongKeBanHangHomNay($idNhanVien) {
+    public function getThongKeBanHangHomNay($idNhanVien = null) {
+        if ($idNhanVien === null) {
+            return $this->conn->query("
+                SELECT
+                    COUNT(*) AS so_don,
+                    COALESCE(SUM(thucthu), 0) AS tong_doanh_thu,
+                    COUNT(DISTINCT id_khachhang) AS so_khach_hang
+                FROM donhang
+                WHERE loai_don IN ('tai_quay', 'online')
+                    AND trangthai_donhang != 'dahuy'
+                    AND trangthai_thanhtoan = 'dathanhtoan'
+                    AND DATE(COALESCE(thoigian_xacnhan, created_at)) = CURDATE()
+            ")->fetch_assoc();
+        }
+
         $stmt = $this->conn->prepare("
             SELECT
                 COUNT(*) AS so_don,
@@ -42,7 +63,19 @@ class BanHangModel {
         return $stmt->get_result()->fetch_assoc();
     }
 
-    public function getLichSuBanHang($idNhanVien) {
+    public function getLichSuBanHang($idNhanVien = null) {
+        if ($idNhanVien === null) {
+            return $this->conn->query("
+                SELECT id, loai_don, COALESCE(thoigian_xacnhan, created_at) AS thoigian_ban,
+                    ten_nguoinhan, sdt_nguoinhan, tongtien, thucthu,
+                    phuongthuc_thanhtoan, trangthai_thanhtoan, trangthai_donhang
+                FROM donhang
+                WHERE loai_don IN ('tai_quay', 'online')
+                    AND DATE(COALESCE(thoigian_xacnhan, created_at)) = CURDATE()
+                ORDER BY COALESCE(thoigian_xacnhan, created_at) DESC
+            ");
+        }
+
         $stmt = $this->conn->prepare("
             SELECT id, loai_don, COALESCE(thoigian_xacnhan, created_at) AS thoigian_ban,
                 ten_nguoinhan, sdt_nguoinhan, tongtien, thucthu,

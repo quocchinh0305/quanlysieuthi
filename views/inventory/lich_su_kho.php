@@ -11,17 +11,23 @@ function hienThiGiaTriKho($value) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lịch sử nhập xuất kho</title>
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
 </head>
-<body>
-<main>
-    <a href="/quanlysieuthi/controller/inventory/KhoHangController.php">&larr; Quay lại quản lý kho</a>
+<body class="market-page backoffice-page">
+<main class="backoffice-main">
+    <p class="backoffice-nav">
+        <a href="/quanlysieuthi/controller/inventory/KhoHangController.php">&larr; Quay lại quản lý kho</a>
+        <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+            | <a href="/quanlysieuthi/controller/admin/ThongKeController.php">Quay về trang quản trị</a>
+        <?php endif; ?>
+    </p>
     <h1>Lịch sử nhập xuất kho</h1>
     <p>Theo dõi các phiếu nhập từ nhà cung cấp và phiếu xuất kho theo thời gian.</p>
 
-    <section>
+    <section class="backoffice-panel">
         <h2>Lịch sử nhập kho</h2>
-        <div>
-            <table>
+        <div class="backoffice-table-wrap">
+            <table class="backoffice-table">
                 <thead>
                     <tr>
                         <th>Mã phiếu</th>
@@ -60,10 +66,10 @@ function hienThiGiaTriKho($value) {
         </div>
     </section>
 
-    <section>
+    <section class="backoffice-panel">
         <h2>Lịch sử xuất kho</h2>
-        <div>
-            <table>
+        <div class="backoffice-table-wrap">
+            <table class="backoffice-table">
                 <thead>
                     <tr>
                         <th>Mã phiếu</th>

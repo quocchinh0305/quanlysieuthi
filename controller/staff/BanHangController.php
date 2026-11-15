@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../models/staff/BanHangModel.php";
+require_once __DIR__ . "/../../config/product_images.php";
 
 class BanHangController {
     private $conn;
@@ -13,6 +14,11 @@ class BanHangController {
     public function __construct($db) {
         $this->conn = $db;
         $this->banHangModel = new BanHangModel($db);
+
+        if (empty($_SESSION['user_id']) || !in_array($_SESSION['user_role'] ?? '', ['admin', 'staff'], true)) {
+            http_response_code(403);
+            exit('Bạn không có quyền truy cập phân hệ bán hàng.');
+        }
     }
 
     public function xuLyYeuCau() {
@@ -46,19 +52,16 @@ class BanHangController {
     }
 
     public function lichSuBanHang() {
-        if (($_SESSION['user_role'] ?? '') !== 'staff' || empty($_SESSION['user_id'])) {
-            http_response_code(403);
-            exit('Bạn cần đăng nhập bằng tài khoản nhân viên để xem lịch sử bán hàng.');
-        }
-
-        $nhanVien = $this->banHangModel->getNhanVienIdTheoTaiKhoan($_SESSION['user_id']);
-        if (!$nhanVien) {
+        $laAdmin = ($_SESSION['user_role'] ?? '') === 'admin';
+        $nhanVien = $laAdmin ? null : $this->banHangModel->getNhanVienIdTheoTaiKhoan($_SESSION['user_id']);
+        if (!$laAdmin && !$nhanVien) {
             http_response_code(403);
             exit('Không tìm thấy thông tin nhân viên cho tài khoản này.');
         }
 
-        $thong_ke = $this->banHangModel->getThongKeBanHangHomNay($nhanVien['id']);
-        $lich_su_ban_hang = $this->banHangModel->getLichSuBanHang($nhanVien['id']);
+        $idNhanVien = $nhanVien['id'] ?? null;
+        $thong_ke = $this->banHangModel->getThongKeBanHangHomNay($idNhanVien);
+        $lich_su_ban_hang = $this->banHangModel->getLichSuBanHang($idNhanVien);
         require_once __DIR__ . "/../../views/staff/lich_su_ban_hang.php";
     }
 
@@ -82,6 +85,7 @@ class BanHangController {
                         'ten_sp' => $san_pham['tensp'],
                         'gia_sp' => $san_pham['giasp'],
                         'don_vi' => $san_pham['donvi'],
+                        'image' => getProductImageUrl($san_pham['image'] ?? ''),
                         'so_luong' => 1
                     ];
                 }
@@ -119,6 +123,12 @@ class BanHangController {
             $this->conn->begin_transaction();
 
             try {
+                foreach ($gio_hang_pos as $id_sp => $item) {
+                    if (!$this->banHangModel->kiemTraSanPhamDangBan($id_sp)) {
+                        throw new RuntimeException('Một sản phẩm trong giỏ đã ngừng bán. Vui lòng xóa sản phẩm đó rồi thử lại.');
+                    }
+                }
+
                 $row_kh = $this->banHangModel->getKhachHangIdTheoSoDienThoai($sdt_khach);
                 if ($row_kh) {
                     $id_khach_hang = $row_kh['id'];

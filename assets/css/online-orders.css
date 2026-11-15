@@ -1,0 +1,270 @@
+:root {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #23332c;
+    background: #f3f6f3;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body.online-orders-page {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background:
+        radial-gradient(ellipse at 85% 0, rgba(210, 235, 217, .55), transparent 34rem),
+        #f3f6f3;
+}
+
+.online-orders-page .backoffice-main {
+    width: min(100% - 40px, 1440px);
+    margin: 0 auto;
+    padding: 44px 0 64px;
+}
+
+.online-orders-page h1 {
+    margin: 0;
+    color: #1d3025;
+    font-size: clamp(26px, 4vw, 36px);
+    font-weight: 750;
+    letter-spacing: -.035em;
+}
+
+.online-orders-page .backoffice-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 12px 0 26px;
+    color: #9aa59d;
+    font-size: 14px;
+}
+
+.online-orders-page .backoffice-nav a {
+    color: #287447;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.online-orders-page .backoffice-nav a:hover {
+    color: #185e37;
+    text-decoration: underline;
+}
+
+.online-orders-page .backoffice-notice {
+    margin: 0 0 18px;
+    padding: 13px 16px;
+    border: 1px solid;
+    border-radius: 12px;
+    font-size: 14px;
+}
+
+.online-orders-page .backoffice-notice-success {
+    border-color: #b7dfc2;
+    background: #edf8ef;
+    color: #24633b;
+}
+
+.online-orders-page .backoffice-notice-error {
+    border-color: #f0c4c0;
+    background: #fff2f0;
+    color: #a23832;
+}
+
+.online-orders-page .backoffice-panel {
+    overflow: hidden;
+    border: 1px solid #e3eae4;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 12px 35px rgba(30, 65, 43, .055);
+}
+
+.online-orders-page .backoffice-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+.online-orders-page .backoffice-table {
+    width: 100%;
+    min-width: 1120px;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+}
+
+.online-orders-page .backoffice-table th {
+    padding: 14px 13px;
+    border-bottom: 1px solid #e5ebe6;
+    background: #f7faf7;
+    color: #68776e;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.online-orders-page .backoffice-table td {
+    padding: 14px 13px;
+    border-bottom: 1px solid #edf1ed;
+    color: #435249;
+    font-size: 13px;
+    line-height: 1.5;
+    vertical-align: top;
+}
+
+.online-orders-page .backoffice-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.online-orders-page .backoffice-table tbody tr:hover {
+    background: #fbfdfb;
+}
+
+.online-orders-page .backoffice-table td:first-child {
+    color: #263d2e;
+    white-space: nowrap;
+}
+
+.online-orders-page .backoffice-price {
+    color: #207343 !important;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.online-orders-page .backoffice-table td:nth-child(4) {
+    min-width: 170px;
+    max-width: 240px;
+}
+
+.online-orders-page .backoffice-select,
+.online-orders-page .admin-cancel-order-form textarea {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid #dce5de;
+    border-radius: 8px;
+    outline: none;
+    background: #fff;
+    color: #34443a;
+    font: inherit;
+    font-size: 12px;
+}
+
+.online-orders-page .backoffice-select:focus,
+.online-orders-page .admin-cancel-order-form textarea:focus {
+    border-color: #54a472;
+    box-shadow: 0 0 0 3px rgba(54, 145, 86, .12);
+}
+
+.online-orders-page .backoffice-table td form:not(.admin-cancel-order-form) {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+}
+
+.online-orders-page .backoffice-button {
+    min-height: 35px;
+    padding: 7px 11px;
+    border: 0;
+    border-radius: 8px;
+    background: #237a47;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    transition: background .15s, transform .15s;
+}
+
+.online-orders-page .backoffice-button:hover {
+    transform: translateY(-1px);
+    background: #19653a;
+}
+
+.online-orders-page .admin-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 9px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.online-orders-page .admin-status-danglam {
+    border-color: #b7dfc2;
+    background: #edf8ef;
+    color: #24633b;
+}
+
+.online-orders-page .admin-status-tamnghi {
+    border-color: #f0dfab;
+    background: #fff8df;
+    color: #8a6812;
+}
+
+.online-orders-page .admin-status-danghiviec {
+    border-color: #f0c4c0;
+    background: #fff2f0;
+    color: #a23832;
+}
+
+.online-orders-page .admin-order-actions {
+    display: grid;
+    gap: 12px;
+    min-width: 190px;
+}
+
+.online-orders-page .admin-order-actions > form:first-child {
+    justify-self: start;
+}
+
+.online-orders-page .admin-cancel-order-form {
+    display: grid;
+    justify-items: start;
+    gap: 7px;
+}
+
+.online-orders-page .admin-cancel-order-form label {
+    color: #66746b;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.online-orders-page .admin-cancel-order-form textarea {
+    min-height: 58px;
+    resize: vertical;
+}
+
+.online-orders-page .admin-cancel-order-form .admin-button-danger {
+    background: #b84239;
+}
+
+.online-orders-page .admin-cancel-order-form .admin-button-danger:hover {
+    background: #98352e;
+}
+
+.online-orders-page .market-muted,
+.online-orders-page .backoffice-table td:last-child > span:not(.admin-status) {
+    color: #7d8981;
+    font-size: 12px;
+}
+
+@media (max-width: 640px) {
+    .online-orders-page .backoffice-main {
+        width: min(100% - 28px, 1440px);
+        padding-top: 30px;
+    }
+
+    .online-orders-page .backoffice-panel {
+        border-radius: 12px;
+    }
+
+    .online-orders-page .backoffice-table th,
+    .online-orders-page .backoffice-table td {
+        padding: 12px 10px;
+    }
+}

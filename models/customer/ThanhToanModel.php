@@ -13,6 +13,13 @@ class ThanhToanModel {
         return $stmt->get_result()->fetch_assoc();
     }
 
+    public function getKhachHangIdTheoTaiKhoan($idTaiKhoan) {
+        $stmt = $this->conn->prepare("SELECT id FROM khachhang WHERE id_taikhoan = ?");
+        $stmt->bind_param("s", $idTaiKhoan);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
+    }
+
     public function themKhachHang($id, $hoTen, $soDienThoai, $diaChi) {
         $stmt = $this->conn->prepare("INSERT INTO khachhang (id, hoten, sodienthoai, diachi) VALUES (?, ?, ?, ?)");
         $stmt->bind_param("ssss", $id, $hoTen, $soDienThoai, $diaChi);
@@ -31,6 +38,13 @@ class ThanhToanModel {
         $stmt->execute();
     }
 
+    public function kiemTraSanPhamDangBan($idSanPham) {
+        $stmt = $this->conn->prepare("SELECT id FROM sanpham WHERE id = ? AND trangthai = 'dangban' FOR UPDATE");
+        $stmt->bind_param("s", $idSanPham);
+        $stmt->execute();
+        return $stmt->get_result()->num_rows > 0;
+    }
+
     public function getDonHang($id) {
         $stmt = $this->conn->prepare("SELECT * FROM donhang WHERE id = ?");
         $stmt->bind_param("s", $id);
@@ -39,7 +53,7 @@ class ThanhToanModel {
     }
 
     public function getSanPhamDonHang($id) {
-        $stmt = $this->conn->prepare("SELECT i.*, s.tensp, s.donvi FROM items_donhang i JOIN sanpham s ON i.id_sp = s.id WHERE i.id_donhang = ?");
+        $stmt = $this->conn->prepare("SELECT i.*, s.tensp, s.donvi, s.image FROM items_donhang i JOIN sanpham s ON i.id_sp = s.id WHERE i.id_donhang = ?");
         $stmt->bind_param("s", $id);
         $stmt->execute();
         return $stmt->get_result();
@@ -52,17 +66,25 @@ class ThanhToanModel {
         return $stmt->get_result();
     }
 
-    public function getTrangThaiDonHang($id) {
-        $stmt = $this->conn->prepare("SELECT trangthai_donhang FROM donhang WHERE id = ?");
-        $stmt->bind_param("s", $id);
+    public function getTrangThaiDonHang($id, $idKhachHang) {
+        $stmt = $this->conn->prepare("SELECT trangthai_donhang FROM donhang WHERE id = ? AND id_khachhang = ?");
+        $stmt->bind_param("ss", $id, $idKhachHang);
         $stmt->execute();
         return $stmt->get_result();
     }
 
-    public function huyDonHang($id) {
-        $stmt = $this->conn->prepare("UPDATE donhang SET trangthai_donhang = 'dahuy' WHERE id = ?");
-        $stmt->bind_param("s", $id);
+    public function huyDonHang($id, $idKhachHang, $reason) {
+        $stmt = $this->conn->prepare("
+            UPDATE donhang
+            SET trangthai_donhang = 'dahuy',
+                trangthai_thanhtoan = 'dahuy',
+                lydo_huy = ?
+            WHERE id = ? AND id_khachhang = ?
+              AND loai_don = 'online' AND trangthai_donhang = 'choxacnhan'
+        ");
+        $stmt->bind_param("sss", $reason, $id, $idKhachHang);
         $stmt->execute();
+        return $stmt->affected_rows === 1;
     }
 
     public function getChiTietDonHangDeMuaLai($id) {

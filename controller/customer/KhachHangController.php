@@ -15,7 +15,7 @@ class KhachHangController {
 
         $id_khachhang = isset($_SESSION['customer_id']) ? $_SESSION['customer_id'] : '';
         if (empty($id_khachhang)) {
-            header("Location: /quanlysieuthi/views/customer/login.php");
+            header("Location: /quanlysieuthi/views/auth/login.php");
             exit();
         }
 
@@ -31,24 +31,71 @@ class KhachHangController {
 
         $id_khachhang = isset($_SESSION['customer_id']) ? $_SESSION['customer_id'] : '';
         if (empty($id_khachhang)) {
-            header("Location: /quanlysieuthi/views/customer/login.php");
+            header("Location: /quanlysieuthi/views/auth/login.php");
             exit();
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $hoten = trim($_POST['hoten']);
-            $sodienthoai = trim($_POST['sodienthoai']);
-            $diachi = trim($_POST['diachi']);
+            $hoten = trim($_POST['hoten'] ?? '');
+            $sodienthoai = trim($_POST['sodienthoai'] ?? '');
+            $diachi = trim($_POST['diachi'] ?? '');
 
-            if ($this->khachHangModel->capNhatThongTin($hoten, $sodienthoai, $diachi, $id_khachhang)) {
+            if ($hoten === '') {
+                $_SESSION['error_msg'] = "Họ và tên không được để trống.";
+            } elseif ($this->khachHangModel->capNhatThongTin($hoten, $sodienthoai, $diachi, $id_khachhang)) {
                 $_SESSION['success_msg'] = "Cập nhật thông tin tài khoản thành công!";
             } else {
                 $_SESSION['error_msg'] = "Cập nhật thất bại, vui lòng thử lại!";
             }
 
-            header("Location: /quanlysieuthi/controller/customer/KhachHangController.php?action=tai_khoan");
+            header("Location: /quanlysieuthi/controller/customer/KhachHangController.php?action=taiKhoan");
             exit();
         }
+
+        header("Location: /quanlysieuthi/controller/customer/KhachHangController.php?action=taiKhoan");
+        exit();
+    }
+
+    public function doiMatKhau() {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        $id_khachhang = $_SESSION['customer_id'] ?? '';
+        $id_taikhoan = $_SESSION['user_id'] ?? '';
+        if (empty($id_khachhang) || empty($id_taikhoan)) {
+            header("Location: /quanlysieuthi/views/auth/login.php");
+            exit();
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header("Location: /quanlysieuthi/controller/customer/KhachHangController.php?action=taiKhoan");
+            exit();
+        }
+
+        $matkhau_hien_tai = is_string($_POST['matkhau_hien_tai'] ?? null) ? $_POST['matkhau_hien_tai'] : '';
+        $matkhau_moi = is_string($_POST['matkhau_moi'] ?? null) ? $_POST['matkhau_moi'] : '';
+        $xac_nhan_matkhau = is_string($_POST['xac_nhan_matkhau'] ?? null) ? $_POST['xac_nhan_matkhau'] : '';
+
+        if ($matkhau_hien_tai === '' || $matkhau_moi === '' || $xac_nhan_matkhau === '') {
+            $_SESSION['error_msg'] = "Vui lòng nhập đầy đủ các trường mật khẩu.";
+        } elseif (strlen($matkhau_moi) < 8) {
+            $_SESSION['error_msg'] = "Mật khẩu mới phải có ít nhất 8 ký tự.";
+        } elseif ($matkhau_moi !== $xac_nhan_matkhau) {
+            $_SESSION['error_msg'] = "Mật khẩu xác nhận không khớp.";
+        } elseif (!$this->khachHangModel->doiMatKhau(
+            $id_khachhang,
+            $id_taikhoan,
+            $matkhau_hien_tai,
+            $matkhau_moi
+        )) {
+            $_SESSION['error_msg'] = "Mật khẩu hiện tại không chính xác hoặc không thể cập nhật tài khoản.";
+        } else {
+            $_SESSION['success_msg'] = "Đổi mật khẩu thành công.";
+        }
+
+        header("Location: /quanlysieuthi/controller/customer/KhachHangController.php?action=taiKhoan");
+        exit();
     }
 
     public function deleteTaiKhoan() {

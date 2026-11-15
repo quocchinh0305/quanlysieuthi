@@ -18,7 +18,7 @@ class KhoHangController {
 
     private function kiemTraQuyenKho() {
         $current_user_id = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : '';
-        $role = isset($_SESSION['role']) ? $_SESSION['role'] : '';
+        $role = $_SESSION['user_role'] ?? '';
         
         $nv = $this->khoHangModel->getChucVuNhanVien($current_user_id);
 

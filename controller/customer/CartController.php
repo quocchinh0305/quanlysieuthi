@@ -6,6 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../models/customer/ProductModel.php";
+require_once __DIR__ . "/../../config/product_images.php";
 
 class CartController {
     private $productModel;
@@ -38,6 +39,16 @@ class CartController {
 
     public function index() {
         $cart = $_SESSION['cart'] ?? [];
+        foreach ($cart as $id => $item) {
+            $product = $this->productModel->getProductById($id);
+            if ($product) {
+                $_SESSION['cart'][$id]['image'] = getProductImageUrl($product['image'] ?? '');
+            } else {
+                unset($_SESSION['cart'][$id]);
+                $_SESSION['error'] = 'Một sản phẩm trong giỏ đã ngừng bán hoặc không còn tồn tại. Sản phẩm đó đã được xóa khỏi giỏ.';
+            }
+        }
+        $cart = $_SESSION['cart'] ?? [];
         $tong_tien = 0;
 
         foreach ($cart as $item) {
@@ -62,7 +73,7 @@ class CartController {
         $product = $this->productModel->getProductById($id);
 
         if (!$product) {
-            $_SESSION['error'] = "Sản phẩm không tồn tại!";
+            $_SESSION['error'] = "Sản phẩm không tồn tại hoặc đã ngừng bán!";
             header("Location: /quanlysieuthi/views/customer/dashboard.php");
             exit();
         }
@@ -86,6 +97,7 @@ class CartController {
                     'tensp' => $product['tensp'],
                     'giasp' => $product['giasp'],
                     'donvi' => $product['donvi'],
+                    'image' => getProductImageUrl($product['image'] ?? ''),
                     'soluong' => 1
                 ];
             }
@@ -104,6 +116,12 @@ class CartController {
                 $sl = filter_var($sl, FILTER_VALIDATE_INT);
 
                 if (!isset($_SESSION['cart'][$id])) {
+                    continue;
+                }
+
+                if (!$this->productModel->getProductById($id)) {
+                    unset($_SESSION['cart'][$id]);
+                    $_SESSION['error'] = 'Một sản phẩm trong giỏ đã ngừng bán hoặc không còn tồn tại; sản phẩm đó đã được xóa.';
                     continue;
                 }
 

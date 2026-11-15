@@ -78,9 +78,28 @@ class XacThucKhachHang {
 
     $user = $result->fetch_assoc();
 
-    if ($matkhau !== $user['matkhau']) {
+    if ($user['trangthai'] !== 'hoatdong') {
+        $_SESSION['error'] = "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên!";
+        return false;
+    }
+
+    $passwordInfo = password_get_info($user['matkhau']);
+    $isHashedPassword = isset($passwordInfo['algoName']) && $passwordInfo['algoName'] !== 'unknown';
+    $passwordMatches = $isHashedPassword
+        ? password_verify($matkhau, $user['matkhau'])
+        : hash_equals($user['matkhau'], $matkhau);
+
+    if (!$passwordMatches) {
         $_SESSION['error'] = "Mật khẩu không chính xác!";
         return false;
+    }
+
+    if (!$isHashedPassword) {
+        $newHash = password_hash($matkhau, PASSWORD_DEFAULT);
+        $upgrade = $this->ketNoiDB->prepare("UPDATE nguoidung SET matkhau = ? WHERE id = ?");
+        $upgrade->bind_param("ss", $newHash, $user['id']);
+        $upgrade->execute();
+        $upgrade->close();
     }
 
     $roles = ['admin', 'staff', 'storekeeper', 'customer'];

@@ -1,181 +1,140 @@
-
 <?php
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$ten_khachhang = $_SESSION['user_name'] ?? 'Anh Chính';
+$ten_khachhang = $_SESSION['user_name'] ?? 'Bạn';
 $cart = $cart ?? [];
 $tong_tien = 0;
 ?>
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Giỏ hàng - VQC</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giỏ hàng - VQC Market</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
 </head>
-<body>
-
-    <header>
-        <h2>
-            <a href="/quanlysieuthi/views/customer/dashboard.php">VQC</a>
-        </h2>
-
-        <nav>
-            Xin chào, <?= htmlspecialchars($ten_khachhang); ?>
-            |
-            <a href="/quanlysieuthi/views/customer/dashboard.php">
-                Tiếp tục mua sắm
-            </a>
-        </nav>
+<body class="market-page">
+    <div class="market-topline py-2">
+        <div class="container d-flex justify-content-between">
+            <span>Thực phẩm tươi ngon mỗi ngày</span>
+            <span class="d-none d-sm-inline">Xin chào, <?= htmlspecialchars($ten_khachhang, ENT_QUOTES, 'UTF-8'); ?></span>
+        </div>
+    </div>
+    <header class="market-header">
+        <div class="container py-3 d-flex align-items-center justify-content-between">
+            <a class="market-brand" href="/quanlysieuthi/views/customer/dashboard.php"><span class="market-brand-mark">V</span>VQC Market</a>
+            <a class="market-link" href="/quanlysieuthi/views/customer/dashboard.php">← Tiếp tục mua sắm</a>
+        </div>
     </header>
 
-    <hr>
-
-    <main>
-        <h3>Giỏ hàng của bạn</h3>
+    <main class="container py-4 py-lg-5">
+        <div class="market-eyebrow mb-2">Đơn hàng của bạn</div>
+        <h1 class="market-section-title mb-4">Giỏ hàng</h1>
 
         <?php if (isset($_SESSION['error'])): ?>
-            <p style="color: red;">
-                <?= htmlspecialchars($_SESSION['error']); ?>
-            </p>
+            <div class="alert alert-danger market-alert" role="alert">
+                <?= htmlspecialchars($_SESSION['error'], ENT_QUOTES, 'UTF-8'); ?>
+            </div>
             <?php unset($_SESSION['error']); ?>
         <?php endif; ?>
-
         <?php if (isset($_SESSION['success'])): ?>
-            <p style="color: green;">
-                <?= htmlspecialchars($_SESSION['success']); ?>
-            </p>
+            <div class="alert alert-success market-alert" role="status">
+                <?= htmlspecialchars($_SESSION['success'], ENT_QUOTES, 'UTF-8'); ?>
+            </div>
             <?php unset($_SESSION['success']); ?>
         <?php endif; ?>
 
         <?php if (!empty($cart)): ?>
+            <div class="row g-4 align-items-start">
+                <section class="col-lg-8" aria-label="Sản phẩm trong giỏ">
+                    <form action="/quanlysieuthi/controller/customer/CartController.php?action=update" method="POST">
+                        <div class="market-panel overflow-hidden">
+                            <div class="table-responsive">
+                                <table class="table market-cart-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Sản phẩm</th>
+                                            <th scope="col">Đơn giá</th>
+                                            <th scope="col">Số lượng</th>
+                                            <th scope="col">Thành tiền</th>
+                                            <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($cart as $id => $item): ?>
+                                            <?php
+                                            $soluong = (int) $item['soluong'];
+                                            $giasp = (float) $item['giasp'];
+                                            $thanh_tien = $giasp * $soluong;
+                                            $tong_tien += $thanh_tien;
+                                            $safe_id = htmlspecialchars((string) $id, ENT_QUOTES, 'UTF-8');
+                                            ?>
+                                            <tr>
+                                                <td>
+                                                    <div class="market-cart-product">
+                                                        <?php if (!empty($item['image'])): ?>
+                                                            <img src="<?= htmlspecialchars($item['image'], ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy">
+                                                        <?php endif; ?>
+                                                        <div>
+                                                            <div class="fw-bold"><?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?></div>
+                                                            <div class="small market-muted"><?= htmlspecialchars($item['donvi'], ENT_QUOTES, 'UTF-8'); ?></div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="text-nowrap"><?= number_format($giasp, 0, ',', '.'); ?>đ</td>
+                                                <td>
+                                                    <input class="form-control form-control-sm market-cart-qty" type="number" name="soluong[<?= $safe_id; ?>]" value="<?= $soluong; ?>" min="1" required aria-label="Số lượng <?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                </td>
+                                                <td class="text-nowrap fw-semibold"><?= number_format($thanh_tien, 0, ',', '.'); ?>đ</td>
+                                                <td>
+                                                    <a class="btn btn-sm btn-outline-danger" href="/quanlysieuthi/controller/customer/CartController.php?action=delete&amp;id=<?= urlencode((string) $id); ?>" onclick="return confirm('Bạn có chắc muốn xóa sản phẩm này?');" aria-label="Xóa <?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?>">Xóa</a>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between gap-2 p-3 border-top">
+                                <a class="btn btn-light" href="/quanlysieuthi/views/customer/dashboard.php">← Mua thêm sản phẩm</a>
+                                <button class="btn btn-outline-success fw-semibold" type="submit">Cập nhật giỏ hàng</button>
+                            </div>
+                        </div>
+                    </form>
+                </section>
 
-            <form action="/quanlysieuthi/controller/customer/CartController.php?action=update" method="POST">
-
-                <table border="1" cellpadding="10" cellspacing="0">
-                    <thead>
-                        <tr>
-                            <th>Sản phẩm</th>
-                            <th>Đơn giá</th>
-                            <th>Số lượng</th>
-                            <th>Thành tiền</th>
-                            <th>Thao tác</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        <?php foreach ($cart as $id => $item):
-
-                            $soluong = (int)$item['soluong'];
-                            $giasp = (float)$item['giasp'];
-                            $thanh_tien = $giasp * $soluong;
-
-                            $tong_tien += $thanh_tien;
-
-                        ?>
-
-                            <tr>
-                                <td>
-                                    <strong>
-                                        <?= htmlspecialchars($item['tensp']); ?>
-                                    </strong>
-                                    <br>
-                                    <small>
-                                        Đơn vị: <?= htmlspecialchars($item['donvi']); ?>
-                                    </small>
-                                </td>
-
-                                <td>
-                                    <?= number_format($giasp, 0, ',', '.'); ?>đ
-                                </td>
-
-                                <td>
-                                    <input
-                                        type="number"
-                                        name="soluong[<?= htmlspecialchars($id); ?>]"
-                                        value="<?= $soluong; ?>"
-                                        min="1"
-                                        required
-                                    >
-                                </td>
-
-                                <td>
-                                    <?= number_format($thanh_tien, 0, ',', '.'); ?>đ
-                                </td>
-
-                                <td>
-                                    <a
-                                        href="/quanlysieuthi/controller/customer/CartController.php?action=delete&id=<?= urlencode($id); ?>"
-                                        onclick="return confirm('Bạn có chắc muốn xóa sản phẩm này?');"
-                                    >
-                                        Xóa
-                                    </a>
-                                </td>
-                            </tr>
-
-                        <?php endforeach; ?>
-
-                    </tbody>
-                </table>
-
-                <p>
-                    <a href="/quanlysieuthi/views/customer/dashboard.php">
-                        Mua thêm sản phẩm
-                    </a>
-                    |
-                    <button type="submit">
-                        Cập nhật giỏ hàng
-                    </button>
-                </p>
-
-            </form>
-
-            <hr>
-
-            <section>
-                <h4>Cộng giỏ hàng</h4>
-
-                <p>
-                    Tạm tính:
-                    <strong>
-                        <?= number_format($tong_tien, 0, ',', '.'); ?>đ
-                    </strong>
-                </p>
-
-                <p>
-                    Phí vận chuyển:
-                    <strong>Miễn phí</strong>
-                </p>
-
-                <p>
-                    Tổng cộng:
-                    <strong>
-                        <?= number_format($tong_tien, 0, ',', '.'); ?>đ
-                    </strong>
-                </p>
-
-                <a href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=form_thanh_toan">
-                    <button type="button">
-                        TIẾN HÀNH ĐẶT HÀNG
-                    </button>
-                </a>
-            </section>
-
+                <aside class="col-lg-4">
+                    <div class="market-panel market-summary p-4">
+                        <h2 class="h5 fw-bold mb-4">Tóm tắt đơn hàng</h2>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="market-muted">Tạm tính</span>
+                            <span class="fw-semibold"><?= number_format($tong_tien, 0, ',', '.'); ?>đ</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="market-muted">Phí vận chuyển</span>
+                            <span class="fw-semibold text-success">Miễn phí</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <span class="fw-bold">Tổng cộng</span>
+                            <span class="fs-5 fw-bold text-success"><?= number_format($tong_tien, 0, ',', '.'); ?>đ</span>
+                        </div>
+                        <a class="btn market-btn-primary w-100 py-2" href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=form_thanh_toan">Tiến hành đặt hàng</a>
+                        <p class="small market-muted text-center mt-3 mb-0">Đơn hàng của bạn được bảo mật an toàn.</p>
+                    </div>
+                </aside>
+            </div>
         <?php else: ?>
-
-            <p>Giỏ hàng của bạn đang trống.</p>
-
-            <a href="/quanlysieuthi/views/customer/dashboard.php">
-                Quay lại mua sắm
-            </a>
-
+            <div class="market-empty">
+                <div class="fs-1 mb-3" aria-hidden="true">🛒</div>
+                <h2 class="h4 fw-bold">Giỏ hàng đang trống</h2>
+                <p class="market-muted mb-4">Hãy khám phá các sản phẩm tươi ngon tại VQC Market.</p>
+                <a class="btn market-btn-primary rounded-pill px-4" href="/quanlysieuthi/views/customer/dashboard.php">Bắt đầu mua sắm</a>
+            </div>
         <?php endif; ?>
-
     </main>
-
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

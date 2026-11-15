@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 $ten_nhan_vien = $_SESSION['user_name'] ?? 'bạn';
+$la_admin = ($_SESSION['user_role'] ?? '') === 'admin';
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -11,35 +12,54 @@ $ten_nhan_vien = $_SESSION['user_name'] ?? 'bạn';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lịch sử bán hàng</title>
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
 </head>
-<body>
-<main>
-    <a href="/quanlysieuthi/controller/staff/BanHangController.php">&larr; Quay lại màn hình bán hàng</a>
-    <h1>Lịch sử bán hàng</h1>
-    <p>
+<body class="market-page pos-page">
+<header class="market-header">
+    <div class="pos-container pos-header">
+        <a class="market-brand" href="/quanlysieuthi/controller/staff/BanHangController.php"><span class="market-brand-mark">V</span>VQC Market <span class="pos-header-label">· Nhân viên</span></a>
+        <nav class="pos-nav" aria-label="Điều hướng lịch sử bán hàng">
+            <?php if ($la_admin): ?>
+                <a href="/quanlysieuthi/controller/admin/ThongKeController.php">Quay về trang quản trị</a>
+            <?php endif; ?>
+            <a class="pos-back-link" href="/quanlysieuthi/controller/staff/BanHangController.php">&larr; Quay lại màn hình bán hàng</a>
+        </nav>
+    </div>
+</header>
+<main class="pos-container pos-main">
+    <div class="pos-page-heading">
+        <div>
+            <div class="market-eyebrow">Báo cáo trong ngày</div>
+            <h1 class="market-section-title">Lịch sử bán hàng</h1>
+        </div>
+    </div>
+    <p class="pos-history-intro">
         Chào <?= htmlspecialchars($ten_nhan_vien, ENT_QUOTES, 'UTF-8'); ?>,
-        đây là kết quả bán hàng của bạn trong ngày <?= date('d/m/Y'); ?>.
+        <?= $la_admin ? 'đây là kết quả bán hàng toàn hệ thống' : 'đây là kết quả bán hàng của bạn'; ?>
+        trong ngày <?= date('d/m/Y'); ?>.
     </p>
 
-    <section>
-        <div>
+    <section class="pos-stat-grid">
+        <div class="pos-stat-card">
             <span>Doanh thu hôm nay</span>
             <strong><?= number_format((float) ($thong_ke['tong_doanh_thu'] ?? 0), 0, ',', '.'); ?>đ</strong>
         </div>
-        <div>
+        <div class="pos-stat-card">
             <span>Số đơn đã thanh toán</span>
             <strong><?= number_format((int) ($thong_ke['so_don'] ?? 0), 0, ',', '.'); ?></strong>
         </div>
-        <div>
+        <div class="pos-stat-card">
             <span>Khách hàng hôm nay</span>
             <strong><?= number_format((int) ($thong_ke['so_khach_hang'] ?? 0), 0, ',', '.'); ?></strong>
         </div>
     </section>
 
-    <section>
-        <h2>Các đơn hàng bạn đã xử lý</h2>
-        <div>
-            <table>
+    <section class="pos-panel pos-products">
+        <div class="pos-panel-heading">
+            <h2><?= $la_admin ? 'Các đơn hàng toàn hệ thống' : 'Các đơn hàng bạn đã xử lý'; ?></h2>
+        </div>
+        <div class="pos-table-wrap">
+            <table class="pos-table">
                 <thead>
                     <tr>
                         <th>Mã đơn</th>
@@ -85,7 +105,7 @@ $ten_nhan_vien = $_SESSION['user_name'] ?? 'bạn';
                         <?php endwhile; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="8">Bạn chưa có đơn hàng nào được giao hoặc xử lý.</td>
+                            <td class="pos-empty" colspan="8">Bạn chưa có đơn hàng nào được giao hoặc xử lý.</td>
                         </tr>
                     <?php endif; ?>
                 </tbody>

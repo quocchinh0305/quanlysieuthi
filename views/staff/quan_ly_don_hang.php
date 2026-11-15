@@ -5,67 +5,111 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="5">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quản Lý Đơn Hàng Trực Tuyến</title>
+    <link href="/quanlysieuthi/assets/css/online-orders.css" rel="stylesheet">
 </head>
-<body>
+<body class="market-page backoffice-page online-orders-page">
 
-    <h2>Quản Lý & Duyệt Đơn Hàng Trực Tuyến</h2>
-    <p><a href="/quanlysieuthi/controller/staff/BanHangController.php">Quay lại màn hình bán hàng POS</a></p>
-    <hr>
+    <main class="backoffice-main">
+    <h1>Quản lý đơn hàng trực tuyến</h1>
+    <p class="backoffice-nav">
+        <a href="/quanlysieuthi/controller/staff/BanHangController.php">Quay lại màn hình bán hàng POS</a>
+        <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+            | <a href="/quanlysieuthi/controller/admin/ThongKeController.php">Quay về trang quản trị</a>
+        <?php endif; ?>
+    </p>
+    <?php if ($notice !== ''): ?>
+        <p class="backoffice-notice backoffice-notice-success" role="status"><?= htmlspecialchars($notice, ENT_QUOTES, 'UTF-8'); ?></p>
+    <?php endif; ?>
+    <?php if ($error !== ''): ?>
+        <p class="backoffice-notice backoffice-notice-error" role="alert"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></p>
+    <?php endif; ?>
 
-    <table border="1" cellpadding="8" cellspacing="0">
-        <tr>
-            <th>Mã đơn</th>
-            <th>Tên người nhận</th>
-            <th>Số điện thoại</th>
-            <th>Địa chỉ giao</th>
-            <th>Tổng tiền</th>
-            <th>Thanh toán</th>
-            <th>Trạng thái thanh toán</th>
-            <th>Trạng thái</th>
-            <th>Thao tác</th>
-        </tr>
+    <section class="backoffice-panel">
+    <div class="backoffice-table-wrap">
+    <table class="backoffice-table">
+        <thead>
+            <tr>
+                <th>Mã đơn</th>
+                <th>Tên người nhận</th>
+                <th>Số điện thoại</th>
+                <th>Địa chỉ giao</th>
+                <th>Tổng tiền</th>
+                <th>Thanh toán</th>
+                <th>Trạng thái thanh toán</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
         <?php while ($row = $danh_sach_don->fetch_assoc()): ?>
             <tr>
-                <td><b><?= $row['id']; ?></b></td>
-                <td><?= htmlspecialchars($row['ten_nguoinhan']); ?></td>
-                <td><?= htmlspecialchars($row['sdt_nguoinhan']); ?></td>
-                <td><?= htmlspecialchars($row['diachi']); ?></td>
-                <td style="color: red;"><?= number_format($row['thucthu'], 0, ',', '.'); ?>đ</td>
-                <td><?= $row['phuongthuc_thanhtoan'] == 'chuyenkhoan' ? 'Chuyển khoản' : 'Tiền mặt (COD)'; ?></td>
+                <td><b><?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?></b></td>
+                <td><?= htmlspecialchars($row['ten_nguoinhan'], ENT_QUOTES, 'UTF-8'); ?></td>
+                <td><?= htmlspecialchars($row['sdt_nguoinhan'], ENT_QUOTES, 'UTF-8'); ?></td>
+                <td><?= htmlspecialchars($row['diachi'], ENT_QUOTES, 'UTF-8'); ?></td>
+                <td class="backoffice-price"><?= number_format((float) $row['thucthu'], 0, ',', '.'); ?>đ</td>
+                <td><?= $row['phuongthuc_thanhtoan'] === 'chuyenkhoan' ? 'Chuyển khoản' : 'Tiền mặt (COD)'; ?></td>
                 <td>
                     <form action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=cap_nhat_thanh_toan" method="POST">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                         <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
-                        <select name="trangthai_thanhtoan" aria-label="Trạng thái thanh toán đơn <?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                        <select class="backoffice-select" name="trangthai_thanhtoan" aria-label="Trạng thái thanh toán đơn <?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
                             <option value="chuathanhtoan" <?= $row['trangthai_thanhtoan'] === 'chuathanhtoan' ? 'selected' : ''; ?>>Chưa thanh toán</option>
                             <option value="dathanhtoan" <?= $row['trangthai_thanhtoan'] === 'dathanhtoan' ? 'selected' : ''; ?>>Đã thanh toán</option>
                         </select>
-                        <button type="submit">Cập nhật</button>
+                        <button class="backoffice-button" type="submit">Cập nhật</button>
                     </form>
                 </td>
                 <td>
-                    <?php if($row['trangthai_donhang'] == 'choxacnhan'): ?>
-                        <span style="color: orange; font-weight: bold;">Chờ xác nhận</span>
-                    <?php elseif($row['trangthai_donhang'] == 'daxacnhan'): ?>
-                        <span style="color: blue; font-weight: bold;">Đã xác nhận</span>
-                    <?php elseif($row['trangthai_donhang'] == 'dagiao'): ?>
-                        <span style="color: green; font-weight: bold;">Đã giao</span>
-                    <?php else: ?>
-                        <span style="color: gray; font-weight: bold;">Đã hủy</span>
-                    <?php endif; ?>
+                    <span class="admin-status admin-status-<?= $row['trangthai_donhang'] === 'choxacnhan' ? 'tamnghi' : ($row['trangthai_donhang'] === 'dahuy' ? 'danghiviec' : 'danglam'); ?>">
+                        <?= ['choxacnhan' => 'Chờ xác nhận', 'daxacnhan' => 'Đã xác nhận', 'danggiao' => 'Đang giao', 'dagiao' => 'Đã giao', 'dahuy' => 'Đã hủy'][$row['trangthai_donhang']] ?? 'Không xác định'; ?>
+                    </span>
                 </td>
                 <td>
                     <?php if ($row['trangthai_donhang'] === 'choxacnhan'): ?>
-                        <a href="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=duyet&id=<?= $row['id']; ?>" style="color: green; font-weight: bold;">Duyệt đơn</a> | 
-                        <a href="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=huy&id=<?= $row['id']; ?>" style="color: red;" onclick="return confirm('Bạn có chắc muốn hủy đơn này không?');">Hủy</a>
+                        <div class="admin-order-actions">
+                            <form method="POST" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=duyet">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                                <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                <button class="backoffice-button" type="submit">Duyệt đơn</button>
+                            </form>
+                            <form class="admin-cancel-order-form" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=huy&amp;id=<?= urlencode($row['id']); ?>" method="POST" onsubmit="return confirm('Xác nhận hủy đơn? Lý do sẽ được gửi cho khách hàng.');">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                                <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                <label for="reason-<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">Lý do hủy (khách hàng sẽ thấy)</label>
+                                <textarea id="reason-<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>" name="lydo_huy" maxlength="500" rows="2" required placeholder="Ví dụ: Sản phẩm hiện không còn đủ số lượng..."></textarea>
+                                <button class="backoffice-button admin-button-danger" type="submit">Hủy đơn</button>
+                            </form>
+                        </div>
+                    <?php elseif ($row['trangthai_donhang'] === 'daxacnhan'): ?>
+                        <form method="POST" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=cap_nhat_trang_thai">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="trangthai_donhang" value="danggiao">
+                            <button class="backoffice-button" type="submit">Bắt đầu giao</button>
+                        </form>
+                    <?php elseif ($row['trangthai_donhang'] === 'danggiao'): ?>
+                        <form method="POST" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=cap_nhat_trang_thai" onsubmit="return confirm('Xác nhận đơn hàng đã giao hoàn tất?');">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="trangthai_donhang" value="dagiao">
+                            <button class="backoffice-button" type="submit">Xác nhận đã giao</button>
+                        </form>
+                    <?php elseif ($row['trangthai_donhang'] === 'dagiao'): ?>
+                        <span class="market-muted">Đơn hàng đã giao hoàn thành</span>
                     <?php else: ?>
                         <span>Đã xử lý xong</span>
                     <?php endif; ?>
                 </td>
             </tr>
         <?php endwhile; ?>
+        </tbody>
     </table>
+    </div>
+    </section>
+    </main>
 
 </body>
 </html>

@@ -5,15 +5,23 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lập Phiếu Nhập Kho</title>
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
 </head>
-<body>
+<body class="market-page backoffice-page">
 
+    <main class="backoffice-main">
     <h2>Lập Phiếu Nhập Kho (Nhiều Sản Phẩm)</h2>
-    <p><a href="/quanlysieuthi/controller/inventory/KhoHangController.php">&larr; Quay lại danh sách kho</a></p>
+    <p class="backoffice-nav">
+        <a href="/quanlysieuthi/controller/inventory/KhoHangController.php">&larr; Quay lại danh sách kho</a>
+        <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+            | <a href="/quanlysieuthi/controller/admin/ThongKeController.php">Quay về trang quản trị</a>
+        <?php endif; ?>
+    </p>
     <hr>
 
-    <form action="/quanlysieuthi/controller/inventory/KhoHangController.php?hanh_dong=xu_ly_nhap" method="POST">
+    <form class="backoffice-form backoffice-panel" action="/quanlysieuthi/controller/inventory/KhoHangController.php?hanh_dong=xu_ly_nhap" method="POST">
         <p>
             <label><b>Nhà cung cấp:</b></label><br>
             <select name="id_nhacungcap" required style="padding: 5px; width: 300px;">
@@ -25,7 +33,8 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
         </p>
 
         <h3>Danh sách sản phẩm nhập</h3>
-        <table border="1" cellpadding="8" cellspacing="0">
+        <div class="backoffice-table-wrap">
+        <table class="backoffice-table">
             <thead>
                 <tr>
                     <th>Sản phẩm</th>
@@ -57,13 +66,14 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                 </tr>
             </tbody>
         </table>
+        </div>
 
         <p>
-            <button type="button" onclick="themDong()">+ Thêm sản phẩm</button>
+            <button class="backoffice-button backoffice-button-secondary" type="button" onclick="themDong()">+ Thêm sản phẩm</button>
         </p>
         <hr>
         <p>
-            <button type="submit" style="padding: 8px 15px; font-weight: bold;">Hoàn Tất Lập Phiếu Nhập</button>
+            <button class="backoffice-button" type="submit">Hoàn Tất Lập Phiếu Nhập</button>
         </p>
     </form>
 
@@ -96,5 +106,6 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
         }
     </script>
 
+    </main>
 </body>
 </html>

@@ -7,7 +7,25 @@ class QuanLyDonHangModel {
     }
 
     public function getDonChoXacNhan() {
-        return $this->conn->query("SELECT * FROM donhang WHERE loai_don = 'online' AND trangthai_donhang != 'dahuy' AND (trangthai_donhang = 'choxacnhan' OR trangthai_thanhtoan = 'chuathanhtoan') ORDER BY created_at DESC");
+        return $this->conn->query("
+            SELECT * FROM donhang
+            WHERE loai_don = 'online'
+              AND trangthai_donhang IN ('choxacnhan', 'daxacnhan', 'danggiao', 'dagiao')
+              AND created_at >= CURDATE()
+              AND created_at < CURDATE() + INTERVAL 1 DAY
+            ORDER BY created_at DESC
+        ");
+    }
+
+    public function getDonChoDuyetForUpdate($id) {
+        $stmt = $this->conn->prepare("
+            SELECT id FROM donhang
+            WHERE id = ? AND loai_don = 'online' AND trangthai_donhang = 'choxacnhan'
+            FOR UPDATE
+        ");
+        $stmt->bind_param("s", $id);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
     }
 
     public function getNhanVienIdTheoTaiKhoan($idTaiKhoan) {
@@ -70,15 +88,47 @@ class QuanLyDonHangModel {
     }
 
     public function xacNhanDonHang($idNhanVien, $idDonHang) {
-        $stmt = $this->conn->prepare("UPDATE donhang SET trangthai_donhang = 'daxacnhan', id_nhanvien = ?, thoigian_xacnhan = NOW() WHERE id = ?");
+        $stmt = $this->conn->prepare("
+            UPDATE donhang
+            SET trangthai_donhang = 'daxacnhan', id_nhanvien = ?, thoigian_xacnhan = NOW()
+            WHERE id = ? AND loai_don = 'online' AND trangthai_donhang = 'choxacnhan'
+        ");
         $stmt->bind_param("ss", $idNhanVien, $idDonHang);
         $stmt->execute();
+        return $stmt->affected_rows === 1;
     }
 
-    public function huyDonHang($id) {
-        $stmt = $this->conn->prepare("UPDATE donhang SET trangthai_donhang = 'dahuy', trangthai_thanhtoan = 'dahuy' WHERE id = ?");
-        $stmt->bind_param("s", $id);
+    public function capNhatTrangThaiDonHang($idDonHang, $trangThai) {
+        $cacBuoc = [
+            'danggiao' => 'daxacnhan',
+            'dagiao' => 'danggiao'
+        ];
+        if (!isset($cacBuoc[$trangThai])) {
+            return false;
+        }
+
+        $trangThaiTruoc = $cacBuoc[$trangThai];
+        $stmt = $this->conn->prepare("
+            UPDATE donhang
+            SET trangthai_donhang = ?
+            WHERE id = ? AND loai_don = 'online' AND trangthai_donhang = ?
+        ");
+        $stmt->bind_param("sss", $trangThai, $idDonHang, $trangThaiTruoc);
         $stmt->execute();
+        return $stmt->affected_rows === 1;
+    }
+
+    public function huyDonHang($id, $reason) {
+        $stmt = $this->conn->prepare("
+            UPDATE donhang
+            SET trangthai_donhang = 'dahuy',
+                trangthai_thanhtoan = 'dahuy',
+                lydo_huy = ?
+            WHERE id = ? AND loai_don = 'online' AND trangthai_donhang = 'choxacnhan'
+        ");
+        $stmt->bind_param("ss", $reason, $id);
+        $stmt->execute();
+        return $stmt->affected_rows === 1;
     }
 
     public function capNhatTrangThaiThanhToan($idDonHang, $trangThaiThanhToan) {

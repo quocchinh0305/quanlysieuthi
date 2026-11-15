@@ -36,7 +36,7 @@ class DiemDanhController {
 
     public function danhSachLichLam() {
         $current_user_id = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : '';
-        $role = isset($_SESSION['role']) ? $_SESSION['role'] : '';
+        $role = $_SESSION['user_role'] ?? '';
         
         $week_start = $this->layNgayDauTuan();
         $week_end = $week_start->modify('+6 days');

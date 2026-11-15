@@ -7,7 +7,7 @@ class ProductModel {
     }
 
     public function getProductById($id) {
-        $stmt = $this->conn->prepare("SELECT * FROM sanpham WHERE id = ?");
+        $stmt = $this->conn->prepare("SELECT * FROM sanpham WHERE id = ? AND trangthai = 'dangban'");
         $stmt->bind_param("s", $id);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();

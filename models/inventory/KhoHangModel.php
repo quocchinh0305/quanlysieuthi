@@ -82,7 +82,7 @@ class KhoHangModel {
         $stmt = $this->conn->prepare("INSERT INTO phieunhap (id_nhacungcap, id_nhanvien, ngaynhap, tongtien, ghichu) VALUES (?, ?, NOW(), ?, ?)");
         $stmt->bind_param("ssds", $idNhaCungCap, $idNhanVien, $tongTien, $ghiChu);
         $stmt->execute();
-        return $stmt->conn->insert_id;
+        return $this->conn->insert_id;
     }
 
     public function themChiTietPhieuNhap($idPhieu, $idSanPham, $soLuong, $giaNhap, $hsd) {
@@ -101,7 +101,7 @@ class KhoHangModel {
         $stmt = $this->conn->prepare("INSERT INTO phieuxuat (id_nhanvien, ngayxuat, loai_xuat, ghichu) VALUES (?, NOW(), ?, ?)");
         $stmt->bind_param("sss", $idNhanVien, $loaiXuat, $ghiChu);
         $stmt->execute();
-        return $stmt->conn->insert_id;
+        return $this->conn->insert_id;
     }
 
     public function getSoLuongTonLo($idLo) {

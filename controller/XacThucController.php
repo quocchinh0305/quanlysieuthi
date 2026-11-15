@@ -74,7 +74,7 @@ elseif ($hanhDong == 'login') {
             switch ($nguoidung['role']) {
 
                 case 'admin':
-                    header("Location: ../views/admin/dashboard.php");
+                    header("Location: admin/ThongKeController.php");
                     exit();
 
                 case 'staff':
