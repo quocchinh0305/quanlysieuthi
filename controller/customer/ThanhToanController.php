@@ -28,6 +28,9 @@ class ThanhToanController {
             case 'lich_su':
                 $this->lichSuDonHang();
                 break;
+            case 'chi_tiet':
+                $this->chiTietDonHang();
+                break;
             case 'huy_don':
                 $this->huyDonHang();
                 break;
@@ -158,7 +161,7 @@ class ThanhToanController {
         $order = $this->thanhToanModel->getDonHang($maDonHang);
         $order_items = $this->thanhToanModel->getSanPhamDonHang($maDonHang);
 
-        require_once __DIR__ . "/../../views/customer/order_success.php";
+        require_once __DIR__ . "/../../views/customer/dat_hang_thanh_cong.php";
     }
 
     public function lichSuDonHang() {
@@ -179,6 +182,29 @@ class ThanhToanController {
         $cacDonHang = $this->thanhToanModel->getDonHangTheoKhachHang($maKhachHang);
 
         require_once __DIR__ . "/../../views/customer/lich_su_don_hang.php";
+    }
+
+    public function chiTietDonHang() {
+        $maKhachHang = $this->getMaKhachHangDangNhap();
+        if (empty($maKhachHang)) {
+            header("Location: /quanlysieuthi/views/auth/login.php");
+            exit();
+        }
+
+        $maDonHang = $_GET['id'] ?? '';
+        $maDonHang = is_string($maDonHang) ? trim($maDonHang) : '';
+        $order = $maDonHang === ''
+            ? null
+            : $this->thanhToanModel->getDonHangCuaKhachHang($maDonHang, $maKhachHang);
+
+        if (!$order) {
+            http_response_code(404);
+            $orderItems = null;
+        } else {
+            $orderItems = $this->thanhToanModel->getSanPhamDonHang($maDonHang);
+        }
+
+        require_once __DIR__ . "/../../views/customer/chi_tiet_don_hang.php";
     }
 
     public function huyDonHang() {

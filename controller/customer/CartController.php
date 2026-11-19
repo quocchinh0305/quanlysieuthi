@@ -27,6 +27,10 @@ class CartController {
                 $this->update();
                 break;
 
+            case 'change_quantity':
+                $this->changeQuantity();
+                break;
+
             case 'delete':
                 $this->delete();
                 break;
@@ -147,6 +151,46 @@ class CartController {
             if (!isset($_SESSION['error'])) {
                 $_SESSION['success'] = "Cập nhật giỏ hàng thành công!";
             }
+        }
+
+        header("Location: /quanlysieuthi/controller/customer/CartController.php?action=index");
+        exit();
+    }
+
+    public function changeQuantity() {
+        $id = $_POST['id'] ?? null;
+        $delta = $_POST['delta'] ?? null;
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($id) || $id === '' || !in_array($delta, ['1', '-1'], true)) {
+            http_response_code(400);
+            exit('Thông tin thay đổi số lượng không hợp lệ.');
+        }
+
+        if (!isset($_SESSION['cart'][$id])) {
+            http_response_code(404);
+            exit('Không tìm thấy sản phẩm trong giỏ hàng.');
+        }
+
+        $product = $this->productModel->getProductById($id);
+        if (!$product) {
+            unset($_SESSION['cart'][$id]);
+            $_SESSION['error'] = 'Sản phẩm không còn kinh doanh và đã được xóa khỏi giỏ hàng.';
+            header("Location: /quanlysieuthi/controller/customer/CartController.php?action=index");
+            exit();
+        }
+
+        $soLuongHienTai = (int) $_SESSION['cart'][$id]['soluong'];
+        if ($delta === '1') {
+            $soLuongTon = $this->productModel->getSoLuongTon($id);
+            if ($soLuongTon <= 0 || $soLuongHienTai >= $soLuongTon) {
+                $_SESSION['error'] = 'Sản phẩm '
+                    . $_SESSION['cart'][$id]['tensp']
+                    . ' chỉ còn ' . $soLuongTon
+                    . ' sản phẩm trong kho và quầy.';
+            } else {
+                $_SESSION['cart'][$id]['soluong'] = $soLuongHienTai + 1;
+            }
+        } elseif ($soLuongHienTai > 1) {
+            $_SESSION['cart'][$id]['soluong'] = $soLuongHienTai - 1;
         }
 
         header("Location: /quanlysieuthi/controller/customer/CartController.php?action=index");

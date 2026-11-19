@@ -11,7 +11,7 @@ function hienThiGiaTriKho($value) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lịch sử nhập xuất kho</title>
-    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261117" rel="stylesheet">
 </head>
 <body class="market-page backoffice-page">
 <main class="backoffice-main">

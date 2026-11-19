@@ -8,7 +8,7 @@ $tong_tien = 0;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bán Hàng Tại Quầy</title>
-    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261118" rel="stylesheet">
 </head>
 <body class="market-page pos-page">
     <div class="market-topline py-2">
@@ -65,6 +65,7 @@ $tong_tien = 0;
                                 <th scope="col">Đơn giá</th>
                                 <th scope="col">SL</th>
                                 <th scope="col">Thành tiền</th>
+                                <th scope="col">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -76,12 +77,32 @@ $tong_tien = 0;
                                     <tr>
                                         <td><?= htmlspecialchars($item['ten_sp']); ?></td>
                                         <td><?= number_format($item['gia_sp'], 0, ',', '.'); ?>đ</td>
-                                        <td><?= $item['so_luong']; ?></td>
+                                        <td>
+                                            <div class="market-quantity-stepper">
+                                                <form action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=thay_doi_so_luong" method="POST">
+                                                    <input type="hidden" name="id_sp" value="<?= htmlspecialchars($item['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <input type="hidden" name="thay_doi" value="-1">
+                                                    <button type="submit"<?= (int) $item['so_luong'] <= 1 ? ' disabled' : ''; ?> aria-label="Giảm <?= htmlspecialchars($item['ten_sp'], ENT_QUOTES, 'UTF-8'); ?>">−</button>
+                                                </form>
+                                                <span class="market-quantity-stepper-value" aria-live="polite"><?= (int) $item['so_luong']; ?></span>
+                                                <form action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=thay_doi_so_luong" method="POST">
+                                                    <input type="hidden" name="id_sp" value="<?= htmlspecialchars($item['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <input type="hidden" name="thay_doi" value="1">
+                                                    <button type="submit" aria-label="Tăng <?= htmlspecialchars($item['ten_sp'], ENT_QUOTES, 'UTF-8'); ?>">+</button>
+                                                </form>
+                                            </div>
+                                        </td>
                                         <td class="pos-price"><?= number_format($thanh_tien, 0, ',', '.'); ?>đ</td>
+                                        <td>
+                                            <form action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=xoa_san_pham_gio_hang" method="POST">
+                                                <input type="hidden" name="id_sp" value="<?= htmlspecialchars($item['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                <button class="pos-button pos-button-outline" type="submit" aria-label="Xóa <?= htmlspecialchars($item['ten_sp'], ENT_QUOTES, 'UTF-8'); ?> khỏi hóa đơn">Xóa</button>
+                                            </form>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php else: ?>
-                                <tr><td class="pos-empty" colspan="4">Chưa có sản phẩm nào trong hóa đơn.</td></tr>
+                                <tr><td class="pos-empty" colspan="5">Chưa có sản phẩm nào trong hóa đơn.</td></tr>
                             <?php endif; ?>
                         </tbody>
                     </table>

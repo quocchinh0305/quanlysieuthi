@@ -7,7 +7,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quản Lý Đơn Hàng Trực Tuyến</title>
-    <link href="/quanlysieuthi/assets/css/online-orders.css" rel="stylesheet">
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261117" rel="stylesheet">
 </head>
 <body class="market-page backoffice-page online-orders-page">
 
@@ -36,6 +36,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                 <th>Số điện thoại</th>
                 <th>Địa chỉ giao</th>
                 <th>Tổng tiền</th>
+                <th>Sản phẩm</th>
                 <th>Thanh toán</th>
                 <th>Trạng thái thanh toán</th>
                 <th>Trạng thái</th>
@@ -44,12 +45,32 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
         </thead>
         <tbody>
         <?php while ($row = $danh_sach_don->fetch_assoc()): ?>
+            <?php $chi_tiet_don = $danh_sach_chi_tiet_don[$row['id']] ?? []; ?>
             <tr>
                 <td><b><?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?></b></td>
                 <td><?= htmlspecialchars($row['ten_nguoinhan'], ENT_QUOTES, 'UTF-8'); ?></td>
                 <td><?= htmlspecialchars($row['sdt_nguoinhan'], ENT_QUOTES, 'UTF-8'); ?></td>
                 <td><?= htmlspecialchars($row['diachi'], ENT_QUOTES, 'UTF-8'); ?></td>
                 <td class="backoffice-price"><?= number_format((float) $row['thucthu'], 0, ',', '.'); ?>đ</td>
+                <td>
+                    <details>
+                        <summary>Xem <?= number_format(count($chi_tiet_don), 0, ',', '.'); ?> mặt hàng</summary>
+                        <?php if ($chi_tiet_don): ?>
+                            <ul>
+                                <?php foreach ($chi_tiet_don as $san_pham): ?>
+                                    <li>
+                                        <?= htmlspecialchars($san_pham['tensp'] ?? 'Sản phẩm không còn trong danh mục', ENT_QUOTES, 'UTF-8'); ?>
+                                        — <?= number_format((int) $san_pham['soluong'], 0, ',', '.'); ?>
+                                        <?= htmlspecialchars($san_pham['donvi'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
+                                        × <?= number_format((float) $san_pham['gia'], 0, ',', '.'); ?>đ
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php else: ?>
+                            <span>Đơn chưa có chi tiết sản phẩm.</span>
+                        <?php endif; ?>
+                    </details>
+                </td>
                 <td><?= $row['phuongthuc_thanhtoan'] === 'chuyenkhoan' ? 'Chuyển khoản' : 'Tiền mặt (COD)'; ?></td>
                 <td>
                     <form action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=cap_nhat_thanh_toan" method="POST">

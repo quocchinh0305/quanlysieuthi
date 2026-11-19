@@ -14,7 +14,7 @@ $tong_tien = 0;
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Giỏ hàng - VQC Market</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261118" rel="stylesheet">
 </head>
 <body class="market-page">
     <div class="market-topline py-2">
@@ -50,8 +50,7 @@ $tong_tien = 0;
         <?php if (!empty($cart)): ?>
             <div class="row g-4 align-items-start">
                 <section class="col-lg-8" aria-label="Sản phẩm trong giỏ">
-                    <form action="/quanlysieuthi/controller/customer/CartController.php?action=update" method="POST">
-                        <div class="market-panel overflow-hidden">
+                    <div class="market-panel overflow-hidden">
                             <div class="table-responsive">
                                 <table class="table market-cart-table mb-0">
                                     <thead>
@@ -86,7 +85,19 @@ $tong_tien = 0;
                                                 </td>
                                                 <td class="text-nowrap"><?= number_format($giasp, 0, ',', '.'); ?>đ</td>
                                                 <td>
-                                                    <input class="form-control form-control-sm market-cart-qty" type="number" name="soluong[<?= $safe_id; ?>]" value="<?= $soluong; ?>" min="1" required aria-label="Số lượng <?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <div class="market-quantity-stepper">
+                                                        <form action="/quanlysieuthi/controller/customer/CartController.php?action=change_quantity" method="POST">
+                                                            <input type="hidden" name="id" value="<?= $safe_id; ?>">
+                                                            <input type="hidden" name="delta" value="-1">
+                                                            <button type="submit"<?= $soluong <= 1 ? ' disabled' : ''; ?> aria-label="Giảm <?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?>">−</button>
+                                                        </form>
+                                                        <span class="market-quantity-stepper-value" aria-live="polite"><?= $soluong; ?></span>
+                                                        <form action="/quanlysieuthi/controller/customer/CartController.php?action=change_quantity" method="POST">
+                                                            <input type="hidden" name="id" value="<?= $safe_id; ?>">
+                                                            <input type="hidden" name="delta" value="1">
+                                                            <button type="submit" aria-label="Tăng <?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?>">+</button>
+                                                        </form>
+                                                    </div>
                                                 </td>
                                                 <td class="text-nowrap fw-semibold"><?= number_format($thanh_tien, 0, ',', '.'); ?>đ</td>
                                                 <td>
@@ -99,10 +110,8 @@ $tong_tien = 0;
                             </div>
                             <div class="d-flex flex-wrap justify-content-between gap-2 p-3 border-top">
                                 <a class="btn btn-light" href="/quanlysieuthi/views/customer/dashboard.php">← Mua thêm sản phẩm</a>
-                                <button class="btn btn-outline-success fw-semibold" type="submit">Cập nhật giỏ hàng</button>
                             </div>
                         </div>
-                    </form>
                 </section>
 
                 <aside class="col-lg-4">

@@ -9,7 +9,7 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hồ sơ của tôi - VQC</title>
-    <link rel="stylesheet" href="/quanlysieuthi/assets/css/customer-account.css">
+    <link rel="stylesheet" href="/quanlysieuthi/assets/css/supermarket.css?v=20261117">
 </head>
 <body class="account-page">
     <header class="account-header">

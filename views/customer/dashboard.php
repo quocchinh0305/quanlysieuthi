@@ -107,7 +107,7 @@ foreach (array_keys($bieu_tuong_danh_muc) as $ma_danh_muc) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>VQC Market - Đi chợ thật dễ</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261115" rel="stylesheet">
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261117" rel="stylesheet">
 </head>
 <body class="market-page">
     <div class="market-topline py-2">

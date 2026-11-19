@@ -49,6 +49,11 @@ class QuanLyDonHangController {
 
     public function danhSach() {
         $danh_sach_don = $this->donHangModel->getDonChoXacNhan();
+        $danh_sach_chi_tiet_don = [];
+        $ket_qua_chi_tiet = $this->donHangModel->getSanPhamCacDonDangHienThi();
+        while ($chi_tiet = $ket_qua_chi_tiet->fetch_assoc()) {
+            $danh_sach_chi_tiet_don[$chi_tiet['id_donhang']][] = $chi_tiet;
+        }
         $csrfToken = $_SESSION['csrf_token'];
         $notice = $_SESSION['order_notice'] ?? '';
         $error = $_SESSION['order_error'] ?? '';

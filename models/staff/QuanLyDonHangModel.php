@@ -17,6 +17,20 @@ class QuanLyDonHangModel {
         ");
     }
 
+    public function getSanPhamCacDonDangHienThi() {
+        return $this->conn->query("
+            SELECT i.id_donhang, i.id_sp, i.soluong, i.gia, s.tensp, s.donvi
+            FROM donhang d
+            INNER JOIN items_donhang i ON i.id_donhang = d.id
+            LEFT JOIN sanpham s ON s.id = i.id_sp
+            WHERE d.loai_don = 'online'
+              AND d.trangthai_donhang IN ('choxacnhan', 'daxacnhan', 'danggiao', 'dagiao')
+              AND d.created_at >= CURDATE()
+              AND d.created_at < CURDATE() + INTERVAL 1 DAY
+            ORDER BY d.created_at DESC, s.tensp ASC
+        ");
+    }
+
     public function getDonChoDuyetForUpdate($id) {
         $stmt = $this->conn->prepare("
             SELECT id FROM donhang

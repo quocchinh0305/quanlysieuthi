@@ -12,7 +12,7 @@ require_once __DIR__ . "/../../config/product_images.php";
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hóa Đơn Thành Công</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261117" rel="stylesheet">
 </head>
 <body class="market-page">
     <header class="market-header">
@@ -82,10 +82,10 @@ require_once __DIR__ . "/../../config/product_images.php";
                                 <?php if ($product_image !== ''): ?>
                                     <img src="<?= htmlspecialchars($product_image, ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy">
                                 <?php endif; ?>
-                                <span><?= htmlspecialchars($item['tensp']); ?></span>
+                                <span><?= htmlspecialchars($item['tensp'] ?? 'Sản phẩm không còn kinh doanh', ENT_QUOTES, 'UTF-8'); ?></span>
                             </div>
                         </td>
-                        <td><?= htmlspecialchars($item['donvi']); ?></td>
+                        <td><?= htmlspecialchars($item['donvi'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><?= $item['soluong']; ?></td>
                         <td><?= number_format($item['gia'], 0, ',', '.'); ?>đ</td>
                         <td><?= number_format($item['gia'] * $item['soluong'], 0, ',', '.'); ?>đ</td>

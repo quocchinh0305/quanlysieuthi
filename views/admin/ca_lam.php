@@ -1,47 +1,35 @@
 <?php
-function giaTriCaLam($value) {
-    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+function thoatGiaTriCaLam($giaTri) {
+    return htmlspecialchars((string) ($giaTri ?? ''), ENT_QUOTES, 'UTF-8');
 }
+$tieuDeTrangQuanTri = 'Quản lý ca làm';
+$moTaTrangQuanTri = 'Thiết lập ca và sắp xếp lịch làm việc của nhân viên.';
+$mucDieuHuongDangChon = 'shifts';
+require __DIR__ . '/partials/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quản lý ca làm</title>
-    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261116" rel="stylesheet">
-</head>
-<body class="market-page backoffice-page">
 <main class="backoffice-main">
-    <h1>Quản lý ca làm</h1>
-    <nav class="backoffice-nav" aria-label="Điều hướng quản trị">
-        <a href="ThongKeController.php">Dashboard</a>
-        <a href="NhanSuController.php">Quản lý nhân sự</a>
-        <a href="SanPhamController.php?action=list">Quản lý sản phẩm</a>
-    </nav>
-
-    <?php if ($message !== ''): ?>
-        <p class="backoffice-notice backoffice-notice-success" role="status"><?= giaTriCaLam($message); ?></p>
+    <?php if ($thongBao !== ''): ?>
+        <p class="backoffice-notice backoffice-notice-success" role="status"><?= thoatGiaTriCaLam($thongBao); ?></p>
     <?php endif; ?>
-    <?php if ($error !== ''): ?>
-        <p class="backoffice-notice backoffice-notice-error" role="alert"><?= giaTriCaLam($error); ?></p>
+    <?php if ($loi !== ''): ?>
+        <p class="backoffice-notice backoffice-notice-error" role="alert"><?= thoatGiaTriCaLam($loi); ?></p>
     <?php endif; ?>
 
     <section class="backoffice-panel">
-        <h2><?= $shift ? 'Sửa ca ' . giaTriCaLam($shift['id']) : 'Thêm ca làm'; ?></h2>
+        <h2><?= $caLam ? 'Sửa ca ' . thoatGiaTriCaLam($caLam['id']) : 'Thêm ca làm'; ?></h2>
         <form class="backoffice-form admin-wide-form" method="POST" action="CaLamController.php">
-            <input type="hidden" name="csrf_token" value="<?= giaTriCaLam($csrfToken); ?>">
-            <input type="hidden" name="action" value="save_shift">
-            <?php if (!empty($shift['id'])): ?><input type="hidden" name="id" value="<?= giaTriCaLam($shift['id']); ?>"><?php endif; ?>
+            <input type="hidden" name="csrf_token" value="<?= thoatGiaTriCaLam($maCSRF); ?>">
+            <input type="hidden" name="hanh_dong" value="luu_ca">
+            <?php if (!empty($caLam['id'])): ?><input type="hidden" name="id" value="<?= thoatGiaTriCaLam($caLam['id']); ?>"><?php endif; ?>
             <div class="admin-form-grid admin-shift-form">
-                <p><label for="tenca">Tên ca</label><input id="tenca" name="tenca" maxlength="100" required value="<?= giaTriCaLam($shift['tenca'] ?? ''); ?>" placeholder="Ví dụ: Ca sáng"></p>
-                <p><label for="giobatdau">Bắt đầu</label><input id="giobatdau" name="giobatdau" type="time" required value="<?= giaTriCaLam(isset($shift['giobatdau']) ? substr($shift['giobatdau'], 0, 5) : ''); ?>"></p>
-                <p><label for="gioketthuc">Kết thúc</label><input id="gioketthuc" name="gioketthuc" type="time" required value="<?= giaTriCaLam(isset($shift['gioketthuc']) ? substr($shift['gioketthuc'], 0, 5) : ''); ?>"></p>
-                <p><label for="mota">Mô tả</label><input id="mota" name="mota" value="<?= giaTriCaLam($shift['mota'] ?? ''); ?>"></p>
+                <p><label for="tenca">Tên ca</label><input id="tenca" name="tenca" maxlength="100" required value="<?= thoatGiaTriCaLam($caLam['tenca'] ?? ''); ?>" placeholder="Ví dụ: Ca sáng"></p>
+                <p><label for="giobatdau">Bắt đầu</label><input id="giobatdau" name="giobatdau" type="time" required value="<?= thoatGiaTriCaLam(isset($caLam['giobatdau']) ? substr($caLam['giobatdau'], 0, 5) : ''); ?>"></p>
+                <p><label for="gioketthuc">Kết thúc</label><input id="gioketthuc" name="gioketthuc" type="time" required value="<?= thoatGiaTriCaLam(isset($caLam['gioketthuc']) ? substr($caLam['gioketthuc'], 0, 5) : ''); ?>"></p>
+                <p><label for="mota">Mô tả</label><input id="mota" name="mota" value="<?= thoatGiaTriCaLam($caLam['mota'] ?? ''); ?>"></p>
             </div>
             <div class="admin-form-actions">
-                <button class="backoffice-button" type="submit"><?= $shift ? 'Lưu ca làm' : 'Thêm ca'; ?></button>
-                <?php if ($shift): ?><a href="CaLamController.php">Hủy sửa</a><?php endif; ?>
+                <button class="backoffice-button" type="submit"><?= $caLam ? 'Lưu ca làm' : 'Thêm ca'; ?></button>
+                <?php if ($caLam): ?><a href="CaLamController.php">Hủy sửa</a><?php endif; ?>
             </div>
         </form>
     </section>
@@ -52,19 +40,19 @@ function giaTriCaLam($value) {
             <table class="backoffice-table">
                 <thead><tr><th>Mã ca</th><th>Tên ca</th><th>Giờ làm</th><th>Mô tả</th><th>Thao tác</th></tr></thead>
                 <tbody>
-                <?php if ($shiftList->num_rows > 0): ?>
-                    <?php while ($row = $shiftList->fetch_assoc()): ?>
+                <?php if ($danhSachCaLam->num_rows > 0): ?>
+                    <?php while ($dong = $danhSachCaLam->fetch_assoc()): ?>
                         <tr>
-                            <td><?= giaTriCaLam($row['id']); ?></td>
-                            <td><strong><?= giaTriCaLam($row['tenca']); ?></strong></td>
-                            <td><?= giaTriCaLam(substr($row['giobatdau'], 0, 5)); ?>–<?= giaTriCaLam(substr($row['gioketthuc'], 0, 5)); ?></td>
-                            <td><?= giaTriCaLam($row['mota']); ?></td>
+                            <td><?= thoatGiaTriCaLam($dong['id']); ?></td>
+                            <td><strong><?= thoatGiaTriCaLam($dong['tenca']); ?></strong></td>
+                            <td><?= thoatGiaTriCaLam(substr($dong['giobatdau'], 0, 5)); ?>–<?= thoatGiaTriCaLam(substr($dong['gioketthuc'], 0, 5)); ?></td>
+                            <td><?= thoatGiaTriCaLam($dong['mota']); ?></td>
                             <td class="admin-actions">
-                                <a class="backoffice-button admin-button-link" href="CaLamController.php?edit_shift=<?= urlencode($row['id']); ?>">Sửa</a>
+                                <a class="backoffice-button admin-button-link" href="CaLamController.php?edit_shift=<?= urlencode($dong['id']); ?>">Sửa</a>
                                 <form method="POST" action="CaLamController.php" onsubmit="return confirm('Xóa ca làm này? Ca đã được phân lịch sẽ không thể xóa.');">
-                                    <input type="hidden" name="csrf_token" value="<?= giaTriCaLam($csrfToken); ?>">
-                                    <input type="hidden" name="action" value="delete_shift">
-                                    <input type="hidden" name="id" value="<?= giaTriCaLam($row['id']); ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= thoatGiaTriCaLam($maCSRF); ?>">
+                                    <input type="hidden" name="hanh_dong" value="xoa_ca">
+                                    <input type="hidden" name="id" value="<?= thoatGiaTriCaLam($dong['id']); ?>">
                                     <button class="backoffice-button admin-button-danger" type="submit">Xóa ca</button>
                                 </form>
                             </td>
@@ -80,17 +68,17 @@ function giaTriCaLam($value) {
 
     <section class="backoffice-panel">
         <h2>Phân lịch nhân viên</h2>
-        <?php if ($employeeList->num_rows > 0 && $shiftList->num_rows > 0): ?>
+        <?php if ($danhSachNhanVien->num_rows > 0 && $danhSachCaLam->num_rows > 0): ?>
             <form class="backoffice-form admin-wide-form" method="POST" action="CaLamController.php">
-                <input type="hidden" name="csrf_token" value="<?= giaTriCaLam($csrfToken); ?>">
-                <input type="hidden" name="action" value="assign_schedule">
+                <input type="hidden" name="csrf_token" value="<?= thoatGiaTriCaLam($maCSRF); ?>">
+                <input type="hidden" name="hanh_dong" value="phan_lich">
                 <div class="admin-form-grid">
                     <p>
                         <label for="id_nhanvien">Nhân viên</label>
                         <select id="id_nhanvien" name="id_nhanvien" required>
                             <option value="">-- Chọn nhân viên --</option>
-                            <?php while ($employee = $employeeList->fetch_assoc()): ?>
-                                <option value="<?= giaTriCaLam($employee['id']); ?>"><?= giaTriCaLam($employee['hoten']); ?> — <?= giaTriCaLam($employee['chucvu']); ?></option>
+                            <?php while ($nhanVien = $danhSachNhanVien->fetch_assoc()): ?>
+                                <option value="<?= thoatGiaTriCaLam($nhanVien['id']); ?>"><?= thoatGiaTriCaLam($nhanVien['hoten']); ?> — <?= thoatGiaTriCaLam($nhanVien['chucvu']); ?></option>
                             <?php endwhile; ?>
                         </select>
                     </p>
@@ -98,12 +86,12 @@ function giaTriCaLam($value) {
                         <label for="id_ca">Ca làm</label>
                         <select id="id_ca" name="id_ca" required>
                             <option value="">-- Chọn ca --</option>
-                            <?php $shiftList->data_seek(0); while ($optionShift = $shiftList->fetch_assoc()): ?>
-                                <option value="<?= giaTriCaLam($optionShift['id']); ?>"><?= giaTriCaLam($optionShift['tenca']); ?> (<?= giaTriCaLam(substr($optionShift['giobatdau'], 0, 5)); ?>–<?= giaTriCaLam(substr($optionShift['gioketthuc'], 0, 5)); ?>)</option>
+                            <?php $danhSachCaLam->data_seek(0); while ($caLamDuocChon = $danhSachCaLam->fetch_assoc()): ?>
+                                <option value="<?= thoatGiaTriCaLam($caLamDuocChon['id']); ?>"><?= thoatGiaTriCaLam($caLamDuocChon['tenca']); ?> (<?= thoatGiaTriCaLam(substr($caLamDuocChon['giobatdau'], 0, 5)); ?>–<?= thoatGiaTriCaLam(substr($caLamDuocChon['gioketthuc'], 0, 5)); ?>)</option>
                             <?php endwhile; ?>
                         </select>
                     </p>
-                    <p><label for="ngaylam">Ngày làm</label><input id="ngaylam" name="ngaylam" type="date" min="<?= date('Y-m-d'); ?>" value="<?= giaTriCaLam(max(date('Y-m-d'), $weekStart->format('Y-m-d'))); ?>" required></p>
+                    <p><label for="ngaylam">Ngày làm</label><input id="ngaylam" name="ngaylam" type="date" min="<?= date('Y-m-d'); ?>" value="<?= thoatGiaTriCaLam(max(date('Y-m-d'), $batDauTuan->format('Y-m-d'))); ?>" required></p>
                 </div>
                 <button class="backoffice-button" type="submit">Phân lịch</button>
             </form>
@@ -116,39 +104,39 @@ function giaTriCaLam($value) {
         <div class="admin-section-heading">
             <div>
                 <h2>Lịch tuần</h2>
-                <p class="market-muted"><?= $weekStart->format('d/m/Y'); ?> – <?= $weekEnd->format('d/m/Y'); ?></p>
+                <p class="market-muted"><?= $batDauTuan->format('d/m/Y'); ?> – <?= $ketThucTuan->format('d/m/Y'); ?></p>
             </div>
             <div class="admin-week-links">
-                <a class="backoffice-button admin-button-link" href="CaLamController.php?week=<?= $previousWeek->format('Y-m-d'); ?>">&larr; Tuần trước</a>
-                <a class="backoffice-button admin-button-link" href="CaLamController.php?week=<?= $nextWeek->format('Y-m-d'); ?>">Tuần sau &rarr;</a>
+                <a class="backoffice-button admin-button-link" href="CaLamController.php?week=<?= $tuanTruoc->format('Y-m-d'); ?>">&larr; Tuần trước</a>
+                <a class="backoffice-button admin-button-link" href="CaLamController.php?week=<?= $tuanTiepTheo->format('Y-m-d'); ?>">Tuần sau &rarr;</a>
             </div>
         </div>
         <div class="backoffice-table-wrap">
             <table class="backoffice-table">
                 <thead><tr><th>Ngày</th><th>Nhân viên</th><th>Chức vụ</th><th>Ca</th><th>Điểm danh</th><th>Lý do đi muộn</th><th>Thao tác</th></tr></thead>
                 <tbody>
-                <?php if ($scheduleList->num_rows > 0): ?>
-                    <?php while ($schedule = $scheduleList->fetch_assoc()): ?>
+                <?php if ($danhSachLichLam->num_rows > 0): ?>
+                    <?php while ($lichLam = $danhSachLichLam->fetch_assoc()): ?>
                         <tr>
-                            <td><?= date('d/m/Y', strtotime($schedule['ngaylam'])); ?></td>
-                            <td><?= giaTriCaLam($schedule['hoten']); ?></td>
-                            <td><?= giaTriCaLam($schedule['chucvu']); ?></td>
-                            <td><?= giaTriCaLam($schedule['tenca']); ?> <span class="market-muted"><?= giaTriCaLam(substr($schedule['giobatdau'], 0, 5)); ?>–<?= giaTriCaLam(substr($schedule['gioketthuc'], 0, 5)); ?></span></td>
-                            <td><?= ['chuadiemdanh' => 'Chưa điểm danh', 'dunggio' => 'Đúng giờ', 'dimuon' => 'Đi muộn', 'vangmat' => 'Vắng mặt'][$schedule['trangthai_diemdanh']] ?? 'Chưa điểm danh'; ?></td>
+                            <td><?= date('d/m/Y', strtotime($lichLam['ngaylam'])); ?></td>
+                            <td><?= thoatGiaTriCaLam($lichLam['hoten']); ?></td>
+                            <td><?= thoatGiaTriCaLam($lichLam['chucvu']); ?></td>
+                            <td><?= thoatGiaTriCaLam($lichLam['tenca']); ?> <span class="market-muted"><?= thoatGiaTriCaLam(substr($lichLam['giobatdau'], 0, 5)); ?>–<?= thoatGiaTriCaLam(substr($lichLam['gioketthuc'], 0, 5)); ?></span></td>
+                            <td><?= ['chuadiemdanh' => 'Chưa điểm danh', 'dunggio' => 'Đúng giờ', 'dimuon' => 'Đi muộn', 'vangmat' => 'Vắng mặt'][$lichLam['trangthai_diemdanh']] ?? 'Chưa điểm danh'; ?></td>
                             <td>
-                                <?php if ($schedule['trangthai_diemdanh'] === 'dimuon'): ?>
-                                    <?= giaTriCaLam(trim($schedule['ghichu'] ?? '') !== '' ? $schedule['ghichu'] : 'Chưa ghi nhận lý do'); ?>
+                                <?php if ($lichLam['trangthai_diemdanh'] === 'dimuon'): ?>
+                                    <?= thoatGiaTriCaLam(trim($lichLam['ghichu'] ?? '') !== '' ? $lichLam['ghichu'] : 'Chưa ghi nhận lý do'); ?>
                                 <?php else: ?>
                                     <span class="market-muted">—</span>
                                 <?php endif; ?>
                             </td>
                             <td>
-                                <?php if ($schedule['ngaylam'] >= date('Y-m-d') && in_array($schedule['trangthai_diemdanh'], ['', 'chuadiemdanh'], true)): ?>
+                                <?php if ($lichLam['ngaylam'] >= date('Y-m-d') && in_array($lichLam['trangthai_diemdanh'], ['', 'chuadiemdanh'], true)): ?>
                                     <form method="POST" action="CaLamController.php" onsubmit="return confirm('Xóa lịch làm này?');">
-                                        <input type="hidden" name="csrf_token" value="<?= giaTriCaLam($csrfToken); ?>">
-                                        <input type="hidden" name="action" value="delete_schedule">
-                                        <input type="hidden" name="id" value="<?= (int) $schedule['id']; ?>">
-                                        <input type="hidden" name="week" value="<?= $weekStart->format('Y-m-d'); ?>">
+                                        <input type="hidden" name="csrf_token" value="<?= thoatGiaTriCaLam($maCSRF); ?>">
+                                        <input type="hidden" name="hanh_dong" value="xoa_lich">
+                                        <input type="hidden" name="id" value="<?= (int) $lichLam['id']; ?>">
+                                        <input type="hidden" name="week" value="<?= $batDauTuan->format('Y-m-d'); ?>">
                                         <button class="backoffice-button admin-button-danger" type="submit">Xóa lịch</button>
                                     </form>
                                 <?php else: ?>
@@ -165,5 +153,4 @@ function giaTriCaLam($value) {
         </div>
     </section>
 </main>
-</body>
-</html>
+<?php require __DIR__ . '/partials/footer.php'; ?>

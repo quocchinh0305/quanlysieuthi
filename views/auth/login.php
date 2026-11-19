@@ -12,7 +12,7 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Đăng nhập - Quản lý Siêu thị</title>
-    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261113" rel="stylesheet">
+    <link rel="stylesheet" href="/quanlysieuthi/assets/css/supermarket.css?v=20261117">
 </head>
 <body class="market-page auth-page">
     <main class="auth-card">

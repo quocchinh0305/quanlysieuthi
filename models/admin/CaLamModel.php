@@ -1,24 +1,24 @@
 <?php
 class CaLamModel {
-    private $conn;
+    private $ketNoiCSDL;
 
-    public function __construct($db) {
-        $this->conn = $db;
+    public function __construct($ketNoi) {
+        $this->ketNoiCSDL = $ketNoi;
     }
 
-    public function getDanhSachCa() {
-        return $this->conn->query('SELECT id, tenca, giobatdau, gioketthuc, mota FROM calamviec ORDER BY giobatdau');
+    public function layDanhSachCaLam() {
+        return $this->ketNoiCSDL->query('SELECT id, tenca, giobatdau, gioketthuc, mota FROM calamviec ORDER BY giobatdau');
     }
 
-    public function getCa($id) {
-        $stmt = $this->conn->prepare('SELECT id, tenca, giobatdau, gioketthuc, mota FROM calamviec WHERE id = ?');
-        $stmt->bind_param('s', $id);
-        $stmt->execute();
-        return $stmt->get_result()->fetch_assoc();
+    public function layCaLam($maCaLam) {
+        $cauLenh = $this->ketNoiCSDL->prepare('SELECT id, tenca, giobatdau, gioketthuc, mota FROM calamviec WHERE id = ?');
+        $cauLenh->bind_param('s', $maCaLam);
+        $cauLenh->execute();
+        return $cauLenh->get_result()->fetch_assoc();
     }
 
-    public function getNhanVienDangLam() {
-        return $this->conn->query("
+    public function layNhanVienDangLamViec() {
+        return $this->ketNoiCSDL->query("
             SELECT nv.id, nv.hoten, nv.chucvu
             FROM nhanvien nv
             JOIN nguoidung nd ON nd.id = nv.id_taikhoan
@@ -28,8 +28,8 @@ class CaLamModel {
         ");
     }
 
-    public function getLichLam($ngayBatDau, $ngayKetThuc) {
-        $stmt = $this->conn->prepare("
+    public function layDanhSachLichLam($ngayBatDau, $ngayKetThuc) {
+        $cauLenh = $this->ketNoiCSDL->prepare("
             SELECT ll.id, ll.id_nhanvien, ll.id_ca, ll.ngaylam,
                    ll.trangthai_diemdanh, ll.thoigian_diemdanh, ll.ghichu,
                    nv.hoten, nv.chucvu, ca.tenca, ca.giobatdau, ca.gioketthuc
@@ -39,69 +39,69 @@ class CaLamModel {
             WHERE ll.ngaylam BETWEEN ? AND ?
             ORDER BY ll.ngaylam, ca.giobatdau, nv.hoten
         ");
-        $stmt->bind_param('ss', $ngayBatDau, $ngayKetThuc);
-        $stmt->execute();
-        return $stmt->get_result();
+        $cauLenh->bind_param('ss', $ngayBatDau, $ngayKetThuc);
+        $cauLenh->execute();
+        return $cauLenh->get_result();
     }
 
-    private function taoMaCaMoi() {
-        $result = $this->conn->query("
+    private function taoMaCaLam() {
+        $ketQua = $this->ketNoiCSDL->query("
             SELECT id FROM calamviec
             WHERE id REGEXP '^CA[0-9]+$'
             ORDER BY CAST(SUBSTRING(id, 3) AS UNSIGNED) DESC
             LIMIT 1
         ");
-        $row = $result->fetch_assoc();
-        $number = $row ? (int) substr($row['id'], 2) + 1 : 1;
-        return 'CA' . str_pad((string) $number, 2, '0', STR_PAD_LEFT);
+        $dong = $ketQua->fetch_assoc();
+        $soTiepTheo = $dong ? (int) substr($dong['id'], 2) + 1 : 1;
+        return 'CA' . str_pad((string) $soTiepTheo, 2, '0', STR_PAD_LEFT);
     }
 
-    public function taoCa(array $data) {
-        $id = $this->taoMaCaMoi();
-        $stmt = $this->conn->prepare('INSERT INTO calamviec (id, tenca, giobatdau, gioketthuc, mota) VALUES (?, ?, ?, ?, ?)');
-        $stmt->bind_param('sssss', $id, $data['tenca'], $data['giobatdau'], $data['gioketthuc'], $data['mota']);
-        $stmt->execute();
-        return $id;
+    public function taoCaLam(array $duLieuCaLam) {
+        $maCaLam = $this->taoMaCaLam();
+        $cauLenh = $this->ketNoiCSDL->prepare('INSERT INTO calamviec (id, tenca, giobatdau, gioketthuc, mota) VALUES (?, ?, ?, ?, ?)');
+        $cauLenh->bind_param('sssss', $maCaLam, $duLieuCaLam['tenca'], $duLieuCaLam['giobatdau'], $duLieuCaLam['gioketthuc'], $duLieuCaLam['mota']);
+        $cauLenh->execute();
+        return $maCaLam;
     }
 
-    public function capNhatCa($id, array $data) {
-        $stmt = $this->conn->prepare('UPDATE calamviec SET tenca = ?, giobatdau = ?, gioketthuc = ?, mota = ? WHERE id = ?');
-        $stmt->bind_param('sssss', $data['tenca'], $data['giobatdau'], $data['gioketthuc'], $data['mota'], $id);
-        $stmt->execute();
-        return $stmt->affected_rows > 0 || $this->getCa($id) !== null;
+    public function capNhatCaLam($maCaLam, array $duLieuCaLam) {
+        $cauLenh = $this->ketNoiCSDL->prepare('UPDATE calamviec SET tenca = ?, giobatdau = ?, gioketthuc = ?, mota = ? WHERE id = ?');
+        $cauLenh->bind_param('sssss', $duLieuCaLam['tenca'], $duLieuCaLam['giobatdau'], $duLieuCaLam['gioketthuc'], $duLieuCaLam['mota'], $maCaLam);
+        $cauLenh->execute();
+        return $cauLenh->affected_rows > 0 || $this->layCaLam($maCaLam) !== null;
     }
 
-    public function xoaCa($id) {
-        $stmt = $this->conn->prepare('SELECT COUNT(*) AS so_lich FROM lichlamviec WHERE id_ca = ?');
-        $stmt->bind_param('s', $id);
-        $stmt->execute();
-        if ((int) $stmt->get_result()->fetch_assoc()['so_lich'] > 0) {
+    public function xoaCaLam($maCaLam) {
+        $cauLenh = $this->ketNoiCSDL->prepare('SELECT COUNT(*) AS schedule_count FROM lichlamviec WHERE id_ca = ?');
+        $cauLenh->bind_param('s', $maCaLam);
+        $cauLenh->execute();
+        if ((int) $cauLenh->get_result()->fetch_assoc()['schedule_count'] > 0) {
             return false;
         }
 
-        $delete = $this->conn->prepare('DELETE FROM calamviec WHERE id = ?');
-        $delete->bind_param('s', $id);
-        $delete->execute();
-        return $delete->affected_rows > 0;
+        $cauLenhXoa = $this->ketNoiCSDL->prepare('DELETE FROM calamviec WHERE id = ?');
+        $cauLenhXoa->bind_param('s', $maCaLam);
+        $cauLenhXoa->execute();
+        return $cauLenhXoa->affected_rows > 0;
     }
 
-    public function taoLichLam($idNhanVien, $idCa, $ngayLam) {
-        $staff = $this->conn->prepare("
+    public function taoLichLam($maNhanVien, $maCaLam, $ngayLam) {
+        $cauLenhNhanVien = $this->ketNoiCSDL->prepare("
             SELECT id FROM nhanvien
             WHERE id = ? AND trangthai = 'danglam'
         ");
-        $staff->bind_param('s', $idNhanVien);
-        $staff->execute();
-        if (!$staff->get_result()->fetch_assoc()) {
-            return 'employee_unavailable';
+        $cauLenhNhanVien->bind_param('s', $maNhanVien);
+        $cauLenhNhanVien->execute();
+        if (!$cauLenhNhanVien->get_result()->fetch_assoc()) {
+            return 'nhan_vien_khong_kha_dung';
         }
 
-        $shift = $this->getCa($idCa);
-        if (!$shift) {
-            return 'shift_missing';
+        $caLam = $this->layCaLam($maCaLam);
+        if (!$caLam) {
+            return 'khong_tim_thay_ca';
         }
 
-        $overlap = $this->conn->prepare("
+        $cauLenhKiemTraTrung = $this->ketNoiCSDL->prepare("
             SELECT ll.id
             FROM lichlamviec ll
             JOIN calamviec ca ON ca.id = ll.id_ca
@@ -109,26 +109,26 @@ class CaLamModel {
               AND ? < ca.gioketthuc AND ? > ca.giobatdau
             LIMIT 1
         ");
-        $overlap->bind_param('ssss', $idNhanVien, $ngayLam, $shift['giobatdau'], $shift['gioketthuc']);
-        $overlap->execute();
-        if ($overlap->get_result()->fetch_assoc()) {
-            return 'schedule_overlap';
+        $cauLenhKiemTraTrung->bind_param('ssss', $maNhanVien, $ngayLam, $caLam['giobatdau'], $caLam['gioketthuc']);
+        $cauLenhKiemTraTrung->execute();
+        if ($cauLenhKiemTraTrung->get_result()->fetch_assoc()) {
+            return 'lich_bi_trung';
         }
 
-        $insert = $this->conn->prepare("INSERT INTO lichlamviec (id_nhanvien, id_ca, ngaylam, trangthai_diemdanh) VALUES (?, ?, ?, 'chuadiemdanh')");
-        $insert->bind_param('sss', $idNhanVien, $idCa, $ngayLam);
-        $insert->execute();
-        return 'created';
+        $cauLenhChen = $this->ketNoiCSDL->prepare("INSERT INTO lichlamviec (id_nhanvien, id_ca, ngaylam, trangthai_diemdanh) VALUES (?, ?, ?, 'chuadiemdanh')");
+        $cauLenhChen->bind_param('sss', $maNhanVien, $maCaLam, $ngayLam);
+        $cauLenhChen->execute();
+        return 'da_tao';
     }
 
-    public function xoaLichLam($id) {
-        $stmt = $this->conn->prepare("
+    public function xoaLichLam($maLichLam) {
+        $cauLenh = $this->ketNoiCSDL->prepare("
             DELETE FROM lichlamviec
             WHERE id = ? AND ngaylam >= CURDATE()
               AND (trangthai_diemdanh IS NULL OR trangthai_diemdanh = 'chuadiemdanh')
         ");
-        $stmt->bind_param('i', $id);
-        $stmt->execute();
-        return $stmt->affected_rows > 0;
+        $cauLenh->bind_param('i', $maLichLam);
+        $cauLenh->execute();
+        return $cauLenh->affected_rows > 0;
     }
 }

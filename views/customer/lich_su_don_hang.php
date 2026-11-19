@@ -10,7 +10,7 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lịch Sử Mua Hàng</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261116" rel="stylesheet">
+    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261117" rel="stylesheet">
 </head>
 <body class="market-page">
     <header class="market-header">
@@ -71,6 +71,7 @@ if (session_status() === PHP_SESSION_NONE) {
                                         <?php endif; ?>
                                     </td>
                                     <td>
+                                        <a class="btn btn-sm btn-outline-success mb-1" href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=chi_tiet&amp;id=<?= urlencode($row['id']); ?>">Chi tiết</a>
                                         <?php if ($row['trangthai_donhang'] == 'choxacnhan'): ?>
                                             <form action="/quanlysieuthi/controller/customer/ThanhToanController.php?action=huy_don" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này không?');">
                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">

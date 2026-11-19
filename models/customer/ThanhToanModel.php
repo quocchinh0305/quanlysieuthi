@@ -52,8 +52,15 @@ class ThanhToanModel {
         return $stmt->get_result()->fetch_assoc();
     }
 
+    public function getDonHangCuaKhachHang($id, $idKhachHang) {
+        $stmt = $this->conn->prepare("SELECT * FROM donhang WHERE id = ? AND id_khachhang = ?");
+        $stmt->bind_param("ss", $id, $idKhachHang);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
+    }
+
     public function getSanPhamDonHang($id) {
-        $stmt = $this->conn->prepare("SELECT i.*, s.tensp, s.donvi, s.image FROM items_donhang i JOIN sanpham s ON i.id_sp = s.id WHERE i.id_donhang = ?");
+        $stmt = $this->conn->prepare("SELECT i.*, s.tensp, s.donvi, s.image FROM items_donhang i LEFT JOIN sanpham s ON i.id_sp = s.id WHERE i.id_donhang = ?");
         $stmt->bind_param("s", $id);
         $stmt->execute();
         return $stmt->get_result();
