@@ -34,6 +34,8 @@ if (session_status() === PHP_SESSION_NONE) {
                             <th scope="col">Số điện thoại</th>
                             <th scope="col">Địa chỉ</th>
                             <th scope="col">Tổng tiền</th>
+                            <th scope="col">Giảm giá</th>
+                            <th scope="col">Thực thu</th>
                             <th scope="col">Hình thức TT</th>
                             <th scope="col">Thanh toán</th>
                             <th scope="col">Trạng thái đơn</th>
@@ -50,6 +52,14 @@ if (session_status() === PHP_SESSION_NONE) {
                                     <td><?= htmlspecialchars($row['sdt_nguoinhan'], ENT_QUOTES, 'UTF-8'); ?></td>
                                     <td><?= htmlspecialchars($row['diachi'], ENT_QUOTES, 'UTF-8'); ?></td>
                                     <td><?= number_format($row['tongtien'], 0, ',', '.'); ?>đ</td>
+                                    <td>
+                                        <?php if ((float)($row['tiengiam'] ?? 0) > 0): ?>
+                                            <span class="text-success">-<?= number_format((float)$row['tiengiam'], 0, ',', '.'); ?>đ</span>
+                                        <?php else: ?>
+                                            —
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><strong><?= number_format((float)($row['thucthu'] ?? $row['tongtien']), 0, ',', '.'); ?>đ</strong></td>
                                     <td><?= ($row['phuongthuc_thanhtoan'] == 'tienmat') ? 'Tiền mặt (COD)' : 'Chuyển khoản'; ?></td>
                                     <td><?= $row['trangthai_thanhtoan'] === 'dathanhtoan' ? 'Đã thanh toán' : ($row['trangthai_thanhtoan'] === 'dahuy' ? 'Đã hủy' : 'Chưa thanh toán'); ?></td>
                                     <td>
@@ -86,7 +96,7 @@ if (session_status() === PHP_SESSION_NONE) {
                             <?php endwhile; ?>
                         <?php else: ?>
                             <tr>
-                                <td class="text-center market-muted py-5" colspan="10">Bạn chưa có đơn hàng nào cả!</td>
+                                <td class="text-center market-muted py-5" colspan="12">Bạn chưa có đơn hàng nào cả!</td>
                             </tr>
                         <?php endif; ?>
                     </tbody>

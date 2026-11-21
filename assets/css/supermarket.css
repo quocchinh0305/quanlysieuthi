@@ -2896,3 +2896,48 @@ body.invoice-page {
         height: 135px;
     }
 }
+
+
+/* === Coupon & Promotion Tags === */
+.coupon-tag {
+    border-radius: 999px;
+    font-size: .82rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+
+.coupon-tag:hover {
+    background: var(--market-green-light);
+    border-color: var(--market-green);
+    color: var(--market-green-dark);
+    box-shadow: 0 2px 8px rgb(24 134 75 / 15%);
+}
+
+.coupon-tag.active,
+.coupon-tag.active:hover {
+    background: var(--market-green);
+    border-color: var(--market-green);
+    color: #fff;
+    box-shadow: 0 2px 10px rgb(24 134 75 / 25%);
+}
+
+.coupon-tag.active .badge {
+    background: #fff !important;
+    color: var(--market-green-dark) !important;
+}
+
+/* === Discount Summary in Order Pages === */
+.market-discount-row {
+    font-size: .92rem;
+}
+
+.market-discount-row td {
+    padding-top: .4rem !important;
+    padding-bottom: .4rem !important;
+}
+
+.market-discount-total td {
+    border-top: 2px solid var(--market-green-light);
+    font-weight: 700;
+}

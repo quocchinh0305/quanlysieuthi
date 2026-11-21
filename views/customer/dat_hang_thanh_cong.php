@@ -43,7 +43,7 @@ require_once __DIR__ . "/../../config/product_images.php";
             $qr_url = 'https://img.vietqr.io/image/'
                 . rawurlencode($thong_tin_nhan_chuyen_khoan['ma_ngan_hang'])
                 . '-' . rawurlencode($thong_tin_nhan_chuyen_khoan['so_tai_khoan'])
-                . '-compact2.png?amount=' . rawurlencode((string) (int) $order['tongtien'])
+                . '-compact2.png?amount=' . rawurlencode((string) (int) ($order['thucthu'] ?? $order['tongtien']))
                 . '&addInfo=' . rawurlencode($noi_dung_chuyen_khoan)
                 . '&accountName=' . rawurlencode($thong_tin_nhan_chuyen_khoan['chu_tai_khoan']);
             ?>
@@ -52,7 +52,7 @@ require_once __DIR__ . "/../../config/product_images.php";
                 <p>Ngân hàng: <?= htmlspecialchars($thong_tin_nhan_chuyen_khoan['ten_ngan_hang']); ?></p>
                 <p>Số tài khoản: <?= htmlspecialchars($thong_tin_nhan_chuyen_khoan['so_tai_khoan']); ?></p>
                 <p>Chủ tài khoản: <?= htmlspecialchars($thong_tin_nhan_chuyen_khoan['chu_tai_khoan']); ?></p>
-                <p>Số tiền: <b><?= number_format($order['tongtien'], 0, ',', '.'); ?>đ</b></p>
+                <p>Số tiền: <b><?= number_format((float)($order['thucthu'] ?? $order['tongtien']), 0, ',', '.'); ?>đ</b></p>
                 <p>Nội dung chuyển khoản: <b><?= htmlspecialchars($noi_dung_chuyen_khoan); ?></b></p>
                 <img class="img-fluid market-qr-code mb-3" src="<?= htmlspecialchars($qr_url, ENT_QUOTES, 'UTF-8'); ?>" alt="Mã QR chuyển khoản" width="260" height="260">
                 <p class="market-muted mb-0">Đơn hàng sẽ được cập nhật đã thanh toán sau khi nhân viên xác nhận đã nhận tiền.</p>
@@ -95,7 +95,17 @@ require_once __DIR__ . "/../../config/product_images.php";
         </table>
         </div>
 
-        <p class="h5 fw-bold text-end">Tổng cộng: <span class="market-product-price"><?= number_format($order['tongtien'], 0, ',', '.'); ?>đ</span></p>
+        <?php
+        $tienGiamDH = (float)($order['tiengiam'] ?? 0);
+        $thucThuDH = (float)($order['thucthu'] ?? $order['tongtien']);
+        ?>
+        <div class="text-end mt-3">
+            <p class="mb-1">Tạm tính: <strong><?= number_format((float)$order['tongtien'], 0, ',', '.'); ?>đ</strong></p>
+            <?php if ($tienGiamDH > 0): ?>
+                <p class="mb-1 text-success">Giảm giá: <strong>-<?= number_format($tienGiamDH, 0, ',', '.'); ?>đ</strong></p>
+            <?php endif; ?>
+            <p class="h5 fw-bold">Thanh toán: <span class="market-product-price"><?= number_format($thucThuDH, 0, ',', '.'); ?>đ</span></p>
+        </div>
     <?php endif; ?>
 
         <a class="btn market-btn-primary px-4" href="/quanlysieuthi/views/customer/dashboard.php">Quay lại mua sắm</a>

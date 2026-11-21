@@ -122,7 +122,17 @@ $paymentStatuses = [
                         </tbody>
                     </table>
                 </div>
-                <p class="h5 fw-bold text-end mt-3">Tổng cộng: <span class="market-product-price"><?= number_format((float) $order['tongtien'], 0, ',', '.'); ?>đ</span></p>
+                <?php
+                $tienGiamCT = (float)($order['tiengiam'] ?? 0);
+                $thucThuCT = (float)($order['thucthu'] ?? $order['tongtien']);
+                ?>
+                <div class="text-end mt-3">
+                    <p class="mb-1">Tạm tính: <strong><?= number_format((float)$order['tongtien'], 0, ',', '.'); ?>đ</strong></p>
+                    <?php if ($tienGiamCT > 0): ?>
+                        <p class="mb-1 text-success">Giảm giá: <strong>-<?= number_format($tienGiamCT, 0, ',', '.'); ?>đ</strong></p>
+                    <?php endif; ?>
+                    <p class="h5 fw-bold">Thanh toán: <span class="market-product-price"><?= number_format($thucThuCT, 0, ',', '.'); ?>đ</span></p>
+                </div>
             </section>
         <?php endif; ?>
     </main>
