@@ -6,15 +6,42 @@ class QuanLyDonHangModel {
         $this->conn = $db;
     }
 
-    public function getDonChoXacNhan() {
-        return $this->conn->query("
+    public function getDonChoXacNhan($tuKhoa = '', $trangThai = 'tat_ca') {
+        $dieuKien = "";
+        $thamSo = [];
+        $kieu = "";
+
+        if ($tuKhoa !== '') {
+            $dieuKien .= " AND (id LIKE ? OR ten_nguoinhan LIKE ? OR sdt_nguoinhan LIKE ?)";
+            $tuKhoaTim = '%' . $tuKhoa . '%';
+            $thamSo[] = $tuKhoaTim;
+            $thamSo[] = $tuKhoaTim;
+            $thamSo[] = $tuKhoaTim;
+            $kieu .= 'sss';
+        }
+        $cacTrangThai = ['choxacnhan', 'daxacnhan', 'danggiao', 'dagiao', 'dahuy'];
+        if (in_array($trangThai, $cacTrangThai, true)) {
+            $dieuKien .= " AND trangthai_donhang = ?";
+            $thamSo[] = $trangThai;
+            $kieu .= 's';
+        }
+
+        $sql = "
             SELECT * FROM donhang
             WHERE loai_don = 'online'
-              AND trangthai_donhang IN ('choxacnhan', 'daxacnhan', 'danggiao', 'dagiao')
+              AND trangthai_donhang IN ('choxacnhan', 'daxacnhan', 'danggiao', 'dagiao', 'dahuy')
               AND created_at >= CURDATE()
               AND created_at < CURDATE() + INTERVAL 1 DAY
+              $dieuKien
             ORDER BY created_at DESC
-        ");
+        ";
+        if ($thamSo === []) {
+            return $this->conn->query($sql);
+        }
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param($kieu, ...$thamSo);
+        $stmt->execute();
+        return $stmt->get_result();
     }
 
     public function getSanPhamCacDonDangHienThi() {
@@ -24,7 +51,7 @@ class QuanLyDonHangModel {
             INNER JOIN items_donhang i ON i.id_donhang = d.id
             LEFT JOIN sanpham s ON s.id = i.id_sp
             WHERE d.loai_don = 'online'
-              AND d.trangthai_donhang IN ('choxacnhan', 'daxacnhan', 'danggiao', 'dagiao')
+              AND d.trangthai_donhang IN ('choxacnhan', 'daxacnhan', 'danggiao', 'dagiao', 'dahuy')
               AND d.created_at >= CURDATE()
               AND d.created_at < CURDATE() + INTERVAL 1 DAY
             ORDER BY d.created_at DESC, s.tensp ASC
@@ -143,6 +170,95 @@ class QuanLyDonHangModel {
         $stmt->bind_param("ss", $reason, $id);
         $stmt->execute();
         return $stmt->affected_rows === 1;
+    }
+
+    public function layTrangThaiDonDeHuy($idDonHang) {
+        $stmt = $this->conn->prepare("
+            SELECT id, trangthai_donhang
+            FROM donhang
+            WHERE id = ? AND loai_don = 'online'
+            FOR UPDATE
+        ");
+        $stmt->bind_param("s", $idDonHang);
+        $stmt->execute();
+        $donHang = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $donHang;
+    }
+
+    public function hoanTonKhoKhiHuyDon($idDonHang) {
+        $stmt = $this->conn->prepare("
+            SELECT id_sp, soluong
+            FROM items_donhang
+            WHERE id_donhang = ?
+        ");
+        $stmt->bind_param("s", $idDonHang);
+        $stmt->execute();
+        $danhSachSanPham = $stmt->get_result();
+        $stmt->close();
+
+        while ($matHang = $danhSachSanPham->fetch_assoc()) {
+            $maSanPham = $matHang['id_sp'];
+            $soLuongHoan = (int) $matHang['soluong'];
+
+            $stmt = $this->conn->prepare("
+                SELECT id
+                FROM kho_hang
+                WHERE id_sp = ?
+                ORDER BY hsd ASC, id ASC
+                LIMIT 1
+                FOR UPDATE
+            ");
+            $stmt->bind_param("s", $maSanPham);
+            $stmt->execute();
+            $loHang = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+
+            if (!$loHang) {
+                throw new Exception("Không tìm thấy lô hàng để hoàn tồn cho sản phẩm $maSanPham.");
+            }
+
+            $idLo = (int) $loHang['id'];
+            $stmt = $this->conn->prepare("
+                UPDATE kho_hang
+                SET sl_kho = sl_kho + ?
+                WHERE id = ?
+            ");
+            $stmt->bind_param("ii", $soLuongHoan, $idLo);
+            $stmt->execute();
+            $stmt->close();
+        }
+    }
+
+    public function huyDonDaDuocDuyet($idDonHang, $reason) {
+        $stmt = $this->conn->prepare("
+            UPDATE donhang
+            SET trangthai_donhang = 'dahuy',
+                trangthai_thanhtoan = 'dahuy',
+                lydo_huy = ?
+            WHERE id = ? AND loai_don = 'online'
+              AND trangthai_donhang IN ('daxacnhan', 'danggiao')
+        ");
+        $stmt->bind_param("ss", $reason, $idDonHang);
+        $stmt->execute();
+        $daHuy = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $daHuy;
+    }
+
+    public function ghiNhatKy($maNguoiDung, $hanhDong, $doiTuong, $maDoiTuong, $noiDung = '') {
+        try {
+            $stmt = $this->conn->prepare("
+                INSERT INTO nhatky_thao_tac
+                    (id_nguoidung, hanh_dong, doi_tuong, ma_doi_tuong, noi_dung)
+                VALUES (?, ?, ?, ?, ?)
+            ");
+            $stmt->bind_param("sssss", $maNguoiDung, $hanhDong, $doiTuong, $maDoiTuong, $noiDung);
+            return $stmt->execute();
+        } catch (Throwable $loi) {
+            error_log('Không thể ghi nhật ký thao tác: ' . $loi->getMessage());
+            return false;
+        }
     }
 
     public function capNhatTrangThaiThanhToan($idDonHang, $trangThaiThanhToan) {

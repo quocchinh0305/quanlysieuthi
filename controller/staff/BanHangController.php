@@ -48,8 +48,12 @@ class BanHangController {
                 $this->chuyenDonChoNhanVien();
                 break;
             case 'xoagio':
+                if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                    http_response_code(405);
+                    exit('Phương thức yêu cầu không được hỗ trợ.');
+                }
                 unset($_SESSION['gio_hang_pos']);
-             header("Location: /quanlysieuthi/controller/staff/BanHangController.php");
+                header("Location: /quanlysieuthi/controller/staff/BanHangController.php");
                 exit();
             default:
                 $this->trangChu();
@@ -58,7 +62,8 @@ class BanHangController {
     }
 
     public function trangChu() {
-        $ket_qua = $this->banHangModel->getDanhSachSanPham();
+        $tu_khoa_pos = trim($_GET['tu_khoa'] ?? '');
+        $ket_qua = $this->banHangModel->getDanhSachSanPham($tu_khoa_pos);
         $gio_hang_pos = isset($_SESSION['gio_hang_pos']) ? $_SESSION['gio_hang_pos'] : [];
         
         require_once __DIR__ . "/../../views/staff/ban_hang.php";
@@ -212,6 +217,11 @@ class BanHangController {
                 http_response_code(400);
                 exit('Số lượng sản phẩm đã vượt giới hạn.');
             }
+            $soLuongTonQuay = $this->banHangModel->getSoLuongTonQuay($idSanPham);
+            if ($soLuong >= $soLuongTonQuay) {
+                http_response_code(400);
+                exit('Số lượng đã đạt giới hạn tồn quầy.');
+            }
             $_SESSION['gio_hang_pos'][$idSanPham]['so_luong'] = $soLuong + 1;
         } elseif ($soLuong > 1) {
             $_SESSION['gio_hang_pos'][$idSanPham]['so_luong'] = $soLuong - 1;
@@ -248,6 +258,7 @@ class BanHangController {
             $sdt_khach = trim($_POST['sdt_khach']);
             $ten_khach = trim($_POST['ten_khach']);
             $phuong_thuc = $_POST['phuong_thuc_thanh_toan'];
+            $tienKhachTra = filter_var($_POST['tien_khach_tra'] ?? '', FILTER_VALIDATE_FLOAT);
 
             $current_user_id = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : '';
             $row_nv = $this->banHangModel->getNhanVienIdTheoTaiKhoan($current_user_id);
@@ -267,6 +278,16 @@ class BanHangController {
             foreach ($gio_hang_pos as $item) {
                 $tong_tien += $item['gia_sp'] * $item['so_luong'];
             }
+            if ($phuong_thuc === 'tienmat') {
+                if ($tienKhachTra === false || $tienKhachTra < $tong_tien) {
+                    $_SESSION['error'] = 'Tiền khách đưa không đủ để thanh toán.';
+                    header("Location: BanHangController.php");
+                    exit();
+                }
+            }
+            $tienThua = $phuong_thuc === 'tienmat'
+                ? max(0, (float) $tienKhachTra - $tong_tien)
+                : 0;
 
             $this->conn->begin_transaction();
 
@@ -345,6 +366,10 @@ class BanHangController {
                     <div class="invoice-total">
                         <p><b>Tổng tiền:</b> <strong><?= number_format($tong_tien, 0, ',', '.'); ?>đ</strong></p>
                         <p><b>Hình thức:</b> <?= strtoupper($phuong_thuc); ?></p>
+                        <?php if ($phuong_thuc === 'tienmat'): ?>
+                            <p><b>Khách đưa:</b> <?= number_format((float) $tienKhachTra, 0, ',', '.'); ?>đ</p>
+                            <p><b>Tiền thừa:</b> <?= number_format($tienThua, 0, ',', '.'); ?>đ</p>
+                        <?php endif; ?>
                     </div>
                     <p class="invoice-thanks">Cảm ơn quý khách và hẹn gặp lại!</p>
 

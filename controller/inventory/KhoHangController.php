@@ -54,7 +54,12 @@ class KhoHangController {
     }
 
     public function danhSachKho() {
-        $danh_sach_kho = $this->khoHangModel->getDanhSachKho();
+        $tu_khoa_kho = trim($_GET['tu_khoa'] ?? '');
+        $bo_loc_kho = in_array($_GET['bo_loc'] ?? '', ['sap_het_han', 'het_han', 'can_nhap', 'het_quay'], true)
+            ? $_GET['bo_loc']
+            : 'tat_ca';
+        $danh_sach_kho = $this->khoHangModel->getDanhSachKho($tu_khoa_kho, $bo_loc_kho);
+        $tong_quan_canh_bao = $this->khoHangModel->layTongQuanCanhBaoKho();
 
         require_once __DIR__ . "/../../views/inventory/quan_ly_kho.php";
     }
@@ -123,7 +128,9 @@ class KhoHangController {
 }
 
     public function hienThiFormXuatKho() {
-        $ds_kho = $this->khoHangModel->getDanhSachLoCoTheXuat();
+        $ds_len_quay = $this->khoHangModel->getDanhSachLoTheoLoaiXuat('len_quay_ke');
+        $ds_huy_hang = $this->khoHangModel->getDanhSachLoTheoLoaiXuat('xuat_huy_hsd');
+        $ds_tra_ncc = $this->khoHangModel->getDanhSachLoTheoLoaiXuat('tra_nha_cung_cap');
         require_once __DIR__ . "/../../views/inventory/lap_phieu_xuat.php";
     }
 
@@ -133,6 +140,11 @@ class KhoHangController {
             $danh_sach_sl = $_POST['soluongxuat']; 
             $loai_xuat = $_POST['loai_xuat'];
             $lydo = trim($_POST['lydo']);
+            $cacLoaiXuatHopLe = ['len_quay_ke', 'xuat_huy_hsd', 'tra_nha_cung_cap'];
+            if (!in_array($loai_xuat, $cacLoaiXuatHopLe, true)) {
+                http_response_code(400);
+                exit('Loại xuất kho không hợp lệ.');
+            }
 
             $current_user_id = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : '';
             $nhanVien = $this->khoHangModel->getNhanVienIdTheoTaiKhoan($current_user_id);
@@ -153,6 +165,14 @@ class KhoHangController {
 
                     if (!$lo_hang || $lo_hang['sl_kho'] < $soluongxuat) {
                         throw new Exception("Lô hàng ID $id_lo không đủ số lượng tồn kho để xuất!");
+                    }
+
+                    if ($loai_xuat === 'xuat_huy_hsd') {
+                        $ngayHsd = DateTimeImmutable::createFromFormat('!Y-m-d', $lo_hang['hsd']);
+                        $gioiHanHuy = new DateTimeImmutable('+7 days');
+                        if (!$ngayHsd || $ngayHsd > $gioiHanHuy) {
+                            throw new Exception("Lô hàng ID $id_lo không thuộc danh mục hỏng/hết hạn hoặc sắp hết hạn.");
+                        }
                     }
 
                    

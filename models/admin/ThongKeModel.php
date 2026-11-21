@@ -60,4 +60,16 @@ class ThongKeModel {
                 (SELECT COUNT(*) FROM donhang WHERE trangthai_donhang = 'choxacnhan') AS don_cho_xacnhan
         ")->fetch_assoc();
     }
+
+    public function layNhatKyThaoTac($gioiHan = 200) {
+        $gioiHan = max(1, min(500, (int) $gioiHan));
+        $ketQua = $this->ketNoiCSDL->query("
+            SELECT nk.*, nd.email
+            FROM nhatky_thao_tac nk
+            LEFT JOIN nguoidung nd ON nd.id = nk.id_nguoidung
+            ORDER BY nk.created_at DESC
+            LIMIT $gioiHan
+        ");
+        return $ketQua;
+    }
 }

@@ -55,6 +55,7 @@ if (session_status() === PHP_SESSION_NONE) {
                     </div>
 
                     <form class="account-form" action="/quanlysieuthi/controller/customer/KhachHangController.php?action=updateTaiKhoan" method="POST">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
                         <div class="account-field">
                             <label for="hoten">Họ và tên</label>
                             <input id="hoten" type="text" name="hoten" value="<?= htmlspecialchars($khachhang['hoten'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" autocomplete="name" required>
@@ -96,6 +97,7 @@ if (session_status() === PHP_SESSION_NONE) {
                         </div>
 
                         <form class="account-form" action="/quanlysieuthi/controller/customer/KhachHangController.php?action=doiMatKhau" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
                             <div class="account-field">
                                 <label for="matkhau-hien-tai">Mật khẩu hiện tại</label>
                                 <input id="matkhau-hien-tai" type="password" name="matkhau_hien_tai" autocomplete="current-password" required>
@@ -116,10 +118,10 @@ if (session_status() === PHP_SESSION_NONE) {
                     <section class="account-danger">
                         <h2>Xóa tài khoản</h2>
                         <p>Thao tác này sẽ xóa vĩnh viễn tài khoản và không thể hoàn tác.</p>
-                        <a href="/quanlysieuthi/controller/customer/KhachHangController.php?action=deleteTaiKhoan"
-                           onclick="return confirm('CẢNH BÁO: Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản này không? Mọi dữ liệu sẽ mất hoàn toàn!');">
-                            Xóa tài khoản vĩnh viễn
-                        </a>
+                        <form action="/quanlysieuthi/controller/customer/KhachHangController.php?action=deleteTaiKhoan" method="POST" onsubmit="return confirm('CẢNH BÁO: Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản này không? Mọi dữ liệu sẽ mất hoàn toàn!');">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                            <button type="submit" class="account-button account-button-secondary">Xóa tài khoản vĩnh viễn</button>
+                        </form>
                     </section>
                 </div>
             </div>

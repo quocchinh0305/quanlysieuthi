@@ -17,6 +17,10 @@ class ThongKeController {
     }
 
     public function xuLyYeuCau() {
+        if (($_GET['hanh_dong'] ?? '') === 'nhat_ky') {
+            $this->hienThiNhatKy();
+            return;
+        }
         if (
             !$this->ngayHopLe($this->tuNgay)
             || !$this->ngayHopLe($this->denNgay)
@@ -43,6 +47,13 @@ class ThongKeController {
         $doanhThuTheoLoaiDon = $this->moHinhThongKe->layDoanhThuTheoLoaiDon($tuNgay, $denNgay);
 
         require_once __DIR__ . '/../../views/admin/thong_ke.php';
+    }
+
+    private function hienThiNhatKy() {
+        $danhSachNhatKy = $this->moHinhThongKe->layNhatKyThaoTac();
+        $tuNgay = $this->tuNgay;
+        $denNgay = $this->denNgay;
+        require_once __DIR__ . '/../../views/admin/nhat_ky.php';
     }
 }
 

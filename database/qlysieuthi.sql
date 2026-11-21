@@ -45,6 +45,31 @@ INSERT INTO `calamviec` VALUES ('CA01','Ca sáng','06:00:00','14:00:00','Nhận 
 UNLOCK TABLES;
 
 --
+-- Table structure for table `cau_hinh_thanh_vien`
+--
+
+DROP TABLE IF EXISTS `cau_hinh_thanh_vien`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `cau_hinh_thanh_vien` (
+  `hangthanhvien` enum('Dong','Bac','Vang','KimCuong') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `diem_nang_hang` int NOT NULL DEFAULT '0',
+  `phan_tram_giam` decimal(5,2) NOT NULL DEFAULT '0.00',
+  PRIMARY KEY (`hangthanhvien`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `cau_hinh_thanh_vien`
+--
+
+LOCK TABLES `cau_hinh_thanh_vien` WRITE;
+/*!40000 ALTER TABLE `cau_hinh_thanh_vien` DISABLE KEYS */;
+INSERT INTO `cau_hinh_thanh_vien` VALUES ('Dong',0,0.00),('Bac',500,5.00),('Vang',1500,7.00),('KimCuong',3000,10.00);
+/*!40000 ALTER TABLE `cau_hinh_thanh_vien` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `chitietphieunhap`
 --
 
@@ -174,7 +199,7 @@ CREATE TABLE `donhang` (
 
 LOCK TABLES `donhang` WRITE;
 /*!40000 ALTER TABLE `donhang` DISABLE KEYS */;
-INSERT INTO `donhang` VALUES ('DH01','KH01','NV02',0,2,'online','dagiao','Phạm Minh Tuấn','0988111222','Số 15 Ngõ 68 Cầu Giấy, Hà Nội',230000.00,10000.00,220000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-10-19 07:30:00','2026-10-19 07:35:00'),('DH02','KH02','NV02',0,3,'tai_quay','dagiao','Hoàng Thu Trang','0977333444','Tòa S2.01 Vinhomes Smart City, Hà Nội',169000.00,0.00,169000.00,'tienmat','dathanhtoan',NULL,'2026-10-20 15:15:00','2026-10-20 15:20:00'),('DH03','KH01','NV01',0,NULL,'online','daxacnhan','Phạm Minh Tuấn','0988111222','Số 15 Ngõ 68 Cầu Giấy, Hà Nội',148000.00,0.00,148000.00,'tienmat','dathanhtoan',NULL,'2026-10-20 16:00:00','2026-11-08 14:36:20'),('DH04','KH03',NULL,0,NULL,'online','dahuy','Đỗ Đức Anh','0912555666','Số 102 Giải Phóng, Hai Bà Trưng, Hà Nội',85000.00,0.00,85000.00,'tienmat','dahuy',NULL,'2026-10-20 16:20:00',NULL),('DH1058','KH658','NV02',0,NULL,'tai_quay','dagiao','Ngô Lan Hương','0337984017','Tại siêu thị',38000.00,0.00,38000.00,'tienmat','dathanhtoan',NULL,'2026-11-18 03:18:32','2026-11-18 03:18:32'),('DH1114','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 00:42:17','2026-11-09 00:42:17'),('DH1315','KH917','NV02',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-08 13:55:39','2026-11-08 14:35:17'),('DH1451','KH917','NV01',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',115000.00,0.00,115000.00,'tienmat','dathanhtoan',NULL,'2026-11-08 14:36:42','2026-11-08 14:36:48'),('DH1546','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',8000.00,0.00,8000.00,'tienmat','dathanhtoan',NULL,'2026-11-11 13:14:26','2026-11-11 13:14:26'),('DH1748','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',115000.00,0.00,115000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-11 00:57:24','2026-11-11 03:16:34'),('DH1892','KH658','NV02',0,NULL,'online','daxacnhan','Ngô Lan Hương','0337984017','HN',92000.00,0.00,92000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-10 13:35:45','2026-11-10 13:36:07'),('DH3207','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',125000.00,0.00,125000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-11 00:35:03','2026-11-11 03:16:39'),('DH3802','KH477','NV02',0,NULL,'tai_quay','dagiao','Phạm Tuấn Dương','0336363636','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-10 01:28:26','2026-11-10 01:28:26'),('DH4000','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',8000.00,0.00,8000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-18 00:33:12','2026-11-18 00:33:12'),('DH4326','KH917','NV01',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-08 14:48:02','2026-11-08 14:48:37'),('DH4505','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'chuyenkhoan','chuathanhtoan',NULL,'2026-11-10 13:28:32',NULL),('DH4647','KH658','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',36000.00,0.00,36000.00,'tienmat','dathanhtoan',NULL,'2026-11-11 00:52:08','2026-11-11 00:52:39'),('DH5248','KH04','NV01',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-08 14:43:34','2026-11-08 14:43:34'),('DH5265','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0337984017','HN',35000.00,0.00,35000.00,'chuyenkhoan','dahuy','Khách hàng chủ động hủy đơn hàng.','2026-11-18 02:01:34',NULL),('DH6001','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-15 05:28:40','2026-11-15 05:28:40'),('DH6395','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',34000.00,0.00,34000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-17 13:30:20','2026-11-17 13:31:27'),('DH6455','KH917','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','hn',50000.00,0.00,50000.00,'tienmat','dathanhtoan',NULL,'2026-11-18 00:27:01','2026-11-18 00:27:25'),('DH6485','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0312456987','HN',92000.00,0.00,92000.00,'chuyenkhoan','dahuy',NULL,'2026-11-11 03:24:28',NULL),('DH6513','KH917','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',36000.00,0.00,36000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-18 00:59:22','2026-11-18 01:00:07'),('DH6581','KH917','NV01',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',105000.00,0.00,105000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 01:55:02','2026-11-09 01:55:45'),('DH6642','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0337984017','HN',25000.00,0.00,25000.00,'chuyenkhoan','dahuy','Đồ bị hư','2026-11-11 03:46:51',NULL),('DH6663','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-11 13:14:12','2026-11-11 13:14:12'),('DH6739','KH04','NV01',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:17:26','2026-11-09 03:17:26'),('DH6779','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',8000.00,0.00,8000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-18 03:56:16','2026-11-18 03:56:47'),('DH6832','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'tienmat','chuathanhtoan',NULL,'2026-11-08 13:38:40',NULL),('DH6946','KH04','NV01',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:22:33','2026-11-09 03:22:33'),('DH8002','KH658','NV02',0,NULL,'tai_quay','dagiao','NLH','0337984017','Tại siêu thị',92000.00,0.00,92000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-10 13:55:48','2026-11-10 13:55:48'),('DH8564','KH917','NV02',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',177000.00,0.00,177000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:17:03','2026-11-09 03:46:29'),('DH8615','KH658','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',145000.00,0.00,145000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-11 00:25:06','2026-11-11 00:30:00'),('DH8710','KH04','NV01',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',184000.00,0.00,184000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:23:06','2026-11-09 03:23:06'),('DH9083','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',36000.00,0.00,36000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-11 03:53:18','2026-11-11 03:54:12'),('DH9481','KH917','NV02',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:51:06','2026-11-09 04:12:13'),('DH9673','KH917','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',85000.00,0.00,85000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-15 05:37:00','2026-11-15 05:37:49');
+INSERT INTO `donhang` VALUES ('DH01','KH01','NV02',0,2,'online','dagiao','Phạm Minh Tuấn','0988111222','Số 15 Ngõ 68 Cầu Giấy, Hà Nội',230000.00,10000.00,220000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-10-19 07:30:00','2026-10-19 07:35:00'),('DH02','KH02','NV02',0,3,'tai_quay','dagiao','Hoàng Thu Trang','0977333444','Tòa S2.01 Vinhomes Smart City, Hà Nội',169000.00,0.00,169000.00,'tienmat','dathanhtoan',NULL,'2026-10-20 15:15:00','2026-10-20 15:20:00'),('DH03','KH01','NV01',0,NULL,'online','daxacnhan','Phạm Minh Tuấn','0988111222','Số 15 Ngõ 68 Cầu Giấy, Hà Nội',148000.00,0.00,148000.00,'tienmat','dathanhtoan',NULL,'2026-10-20 16:00:00','2026-11-08 14:36:20'),('DH04','KH03',NULL,0,NULL,'online','dahuy','Đỗ Đức Anh','0912555666','Số 102 Giải Phóng, Hai Bà Trưng, Hà Nội',85000.00,0.00,85000.00,'tienmat','dahuy',NULL,'2026-10-20 16:20:00',NULL),('DH1058','KH658','NV02',0,NULL,'tai_quay','dagiao','Ngô Lan Hương','0337984017','Tại siêu thị',38000.00,0.00,38000.00,'tienmat','dathanhtoan',NULL,'2026-11-18 03:18:32','2026-11-18 03:18:32'),('DH1114','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 00:42:17','2026-11-09 00:42:17'),('DH1315','KH917','NV02',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-08 13:55:39','2026-11-08 14:35:17'),('DH1451','KH917','NV01',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',115000.00,0.00,115000.00,'tienmat','dathanhtoan',NULL,'2026-11-08 14:36:42','2026-11-08 14:36:48'),('DH1546','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',8000.00,0.00,8000.00,'tienmat','dathanhtoan',NULL,'2026-11-11 13:14:26','2026-11-11 13:14:26'),('DH1748','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',115000.00,0.00,115000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-11 00:57:24','2026-11-11 03:16:34'),('DH1892','KH658','NV02',0,NULL,'online','daxacnhan','Ngô Lan Hương','0337984017','HN',92000.00,0.00,92000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-10 13:35:45','2026-11-10 13:36:07'),('DH3207','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',125000.00,0.00,125000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-11 00:35:03','2026-11-11 03:16:39'),('DH3802','KH477','NV02',0,NULL,'tai_quay','dagiao','Phạm Tuấn Dương','0336363636','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-10 01:28:26','2026-11-10 01:28:26'),('DH4000','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',8000.00,0.00,8000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-18 00:33:12','2026-11-18 00:33:12'),('DH4326','KH917','NV01',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-08 14:48:02','2026-11-08 14:48:37'),('DH4505','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'chuyenkhoan','chuathanhtoan',NULL,'2026-11-10 13:28:32',NULL),('DH4647','KH658','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',36000.00,0.00,36000.00,'tienmat','dathanhtoan',NULL,'2026-11-11 00:52:08','2026-11-11 00:52:39'),('DH5044','KH04','NV01',1,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-21 13:13:50','2026-11-21 13:13:50'),('DH5248','KH04','NV01',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-08 14:43:34','2026-11-08 14:43:34'),('DH5265','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0337984017','HN',35000.00,0.00,35000.00,'chuyenkhoan','dahuy','Khách hàng chủ động hủy đơn hàng.','2026-11-18 02:01:34',NULL),('DH6001','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-15 05:28:40','2026-11-15 05:28:40'),('DH6395','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',34000.00,0.00,34000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-17 13:30:20','2026-11-17 13:31:27'),('DH6455','KH917','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','hn',50000.00,0.00,50000.00,'tienmat','dathanhtoan',NULL,'2026-11-18 00:27:01','2026-11-18 00:27:25'),('DH6485','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0312456987','HN',92000.00,0.00,92000.00,'chuyenkhoan','dahuy',NULL,'2026-11-11 03:24:28',NULL),('DH6513','KH917','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',36000.00,0.00,36000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-18 00:59:22','2026-11-18 01:00:07'),('DH6581','KH917','NV01',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',105000.00,0.00,105000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 01:55:02','2026-11-09 01:55:45'),('DH6642','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0337984017','HN',25000.00,0.00,25000.00,'chuyenkhoan','dahuy','Đồ bị hư','2026-11-11 03:46:51',NULL),('DH6663','KH04','NV02',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-11 13:14:12','2026-11-11 13:14:12'),('DH6739','KH04','NV01',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:17:26','2026-11-09 03:17:26'),('DH6779','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',8000.00,0.00,8000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-18 03:56:16','2026-11-18 03:56:47'),('DH6832','KH917',NULL,0,NULL,'online','dahuy','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'tienmat','chuathanhtoan',NULL,'2026-11-08 13:38:40',NULL),('DH6946','KH04','NV01',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:22:33','2026-11-09 03:22:33'),('DH8002','KH658','NV02',0,NULL,'tai_quay','dagiao','NLH','0337984017','Tại siêu thị',92000.00,0.00,92000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-10 13:55:48','2026-11-10 13:55:48'),('DH8564','KH917','NV02',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',177000.00,0.00,177000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:17:03','2026-11-09 03:46:29'),('DH8615','KH658','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',145000.00,0.00,145000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-11 00:25:06','2026-11-11 00:30:00'),('DH8710','KH04','NV01',0,NULL,'tai_quay','dagiao','Khách vãng lai','0933999888','Tại siêu thị',184000.00,0.00,184000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:23:06','2026-11-09 03:23:06'),('DH9083','KH917','NV01',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',36000.00,0.00,36000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-11 03:53:18','2026-11-11 03:54:12'),('DH9481','KH917','NV02',0,NULL,'online','daxacnhan','Ngô Lan Hương','0977900933','HN',92000.00,0.00,92000.00,'tienmat','dathanhtoan',NULL,'2026-11-09 03:51:06','2026-11-09 04:12:13'),('DH9673','KH917','NV02',0,NULL,'online','dagiao','Ngô Lan Hương','0337984017','HN',85000.00,0.00,85000.00,'chuyenkhoan','dathanhtoan',NULL,'2026-11-15 05:37:00','2026-11-15 05:37:49');
 /*!40000 ALTER TABLE `donhang` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -196,7 +221,7 @@ CREATE TABLE `items_donhang` (
   KEY `id_sp` (`id_sp`),
   CONSTRAINT `items_donhang_ibfk_1` FOREIGN KEY (`id_donhang`) REFERENCES `donhang` (`id`) ON DELETE CASCADE,
   CONSTRAINT `items_donhang_ibfk_2` FOREIGN KEY (`id_sp`) REFERENCES `sanpham` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=53 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -205,7 +230,7 @@ CREATE TABLE `items_donhang` (
 
 LOCK TABLES `items_donhang` WRITE;
 /*!40000 ALTER TABLE `items_donhang` DISABLE KEYS */;
-INSERT INTO `items_donhang` VALUES (11,'DH6832','SP201',1,92000.00),(12,'DH1315','SP201',1,92000.00),(14,'DH1451','SP212',1,115000.00),(19,'DH5248','SP201',1,92000.00),(20,'DH4326','SP201',1,92000.00),(21,'DH1114','SP201',1,92000.00),(22,'DH6581','SP203',1,105000.00),(23,'DH8564','SP202',1,85000.00),(24,'DH8564','SP201',1,92000.00),(25,'DH6739','SP201',1,92000.00),(26,'DH6946','SP201',1,92000.00),(27,'DH8710','SP201',2,92000.00),(28,'DH9481','SP201',1,92000.00),(29,'DH3802','SP201',1,92000.00),(30,'DH4505','SP201',1,92000.00),(31,'DH1892','SP201',1,92000.00),(32,'DH8002','SP201',1,92000.00),(33,'DH8615','SP210',1,145000.00),(34,'DH3207','SP204',1,125000.00),(36,'DH4647','SP214',1,36000.00),(37,'DH1748','SP212',1,115000.00),(38,'DH6485','SP201',1,92000.00),(39,'DH6642','SP220',1,25000.00),(40,'DH9083','SP214',1,36000.00),(41,'DH6663','SP201',1,92000.00),(42,'DH1546','SP216',1,8000.00),(43,'DH6001','SP201',1,92000.00),(44,'DH9673','SP202',1,85000.00),(45,'DH6395','SP213',1,34000.00),(46,'DH6455','SP215',1,25000.00),(47,'DH6455','SP220',1,25000.00),(48,'DH4000','SP254',1,8000.00),(49,'DH6513','SP235',1,36000.00),(50,'DH5265','SP238',1,35000.00),(51,'DH1058','SP234',1,38000.00),(52,'DH6779','SP216',1,8000.00);
+INSERT INTO `items_donhang` VALUES (11,'DH6832','SP201',1,92000.00),(12,'DH1315','SP201',1,92000.00),(14,'DH1451','SP212',1,115000.00),(19,'DH5248','SP201',1,92000.00),(20,'DH4326','SP201',1,92000.00),(21,'DH1114','SP201',1,92000.00),(22,'DH6581','SP203',1,105000.00),(23,'DH8564','SP202',1,85000.00),(24,'DH8564','SP201',1,92000.00),(25,'DH6739','SP201',1,92000.00),(26,'DH6946','SP201',1,92000.00),(27,'DH8710','SP201',2,92000.00),(28,'DH9481','SP201',1,92000.00),(29,'DH3802','SP201',1,92000.00),(30,'DH4505','SP201',1,92000.00),(31,'DH1892','SP201',1,92000.00),(32,'DH8002','SP201',1,92000.00),(33,'DH8615','SP210',1,145000.00),(34,'DH3207','SP204',1,125000.00),(36,'DH4647','SP214',1,36000.00),(37,'DH1748','SP212',1,115000.00),(38,'DH6485','SP201',1,92000.00),(39,'DH6642','SP220',1,25000.00),(40,'DH9083','SP214',1,36000.00),(41,'DH6663','SP201',1,92000.00),(42,'DH1546','SP216',1,8000.00),(43,'DH6001','SP201',1,92000.00),(44,'DH9673','SP202',1,85000.00),(45,'DH6395','SP213',1,34000.00),(46,'DH6455','SP215',1,25000.00),(47,'DH6455','SP220',1,25000.00),(48,'DH4000','SP254',1,8000.00),(49,'DH6513','SP235',1,36000.00),(50,'DH5265','SP238',1,35000.00),(51,'DH1058','SP234',1,38000.00),(52,'DH6779','SP216',1,8000.00),(53,'DH5044','SP201',1,92000.00);
 /*!40000 ALTER TABLE `items_donhang` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -277,8 +302,38 @@ CREATE TABLE `kho_hang` (
 
 LOCK TABLES `kho_hang` WRITE;
 /*!40000 ALTER TABLE `kho_hang` DISABLE KEYS */;
-INSERT INTO `kho_hang` VALUES (10,'LO-5','SP201',1,64400.00,'2027-06-30',26,12,'con_hang','2026-11-04 04:14:00'),(11,'LO-6','SP202',1,59500.00,'2027-06-30',28,20,'con_hang','2026-11-04 04:14:00'),(12,'LO-7','SP203',1,73500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(13,'LO-8','SP204',1,87500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(14,'LO-9','SP205',1,101500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(15,'LO-10','SP206',1,66500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(16,'LO-11','SP207',1,40600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(17,'LO-12','SP208',1,31500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(18,'LO-13','SP209',1,43400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(19,'LO-14','SP210',1,101500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(20,'LO-15','SP211',1,68600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(21,'LO-16','SP212',1,80500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(22,'LO-17','SP213',1,23800.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(23,'LO-18','SP214',1,25200.00,'2027-06-30',28,20,'con_hang','2026-11-04 04:14:00'),(24,'LO-19','SP215',1,17500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(25,'LO-20','SP216',2,5600.00,'2027-06-30',29,19,'con_hang','2026-11-04 04:14:00'),(26,'LO-21','SP217',2,10500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(27,'LO-22','SP218',2,15400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(28,'LO-23','SP219',2,15400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(29,'LO-24','SP220',2,17500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(30,'LO-25','SP221',2,12600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(31,'LO-26','SP222',2,13300.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(32,'LO-27','SP223',2,11200.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(33,'LO-28','SP224',2,14700.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(34,'LO-29','SP225',2,45500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(35,'LO-30','SP226',2,19600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(36,'LO-31','SP227',2,24500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(37,'LO-32','SP228',3,36400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(38,'LO-33','SP229',3,40600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(39,'LO-34','SP230',3,50400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(40,'LO-35','SP231',3,33600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(41,'LO-36','SP232',3,87500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(42,'LO-37','SP233',3,22400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(43,'LO-38','SP234',3,26600.00,'2027-06-30',30,19,'con_hang','2026-11-04 04:14:00'),(44,'LO-39','SP235',3,25200.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(45,'LO-40','SP236',3,4200.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(46,'LO-41','SP237',4,25200.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(47,'LO-42','SP238',4,24500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(48,'LO-43','SP239',4,26600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(49,'LO-44','SP240',4,20300.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(50,'LO-45','SP241',4,18900.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(51,'LO-46','SP242',4,22400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(52,'LO-47','SP243',4,17500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(53,'LO-48','SP244',4,23800.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(54,'LO-49','SP245',4,31500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(55,'LO-50','SP246',3,82600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(56,'LO-51','SP247',3,161000.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(57,'LO-52','SP248',3,66500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(58,'LO-53','SP249',3,94500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(59,'LO-54','SP250',3,8400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(60,'LO-55','SP251',3,31500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(61,'LO-56','SP252',3,16800.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(62,'LO-57','SP253',3,12600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(63,'LO-58','SP254',3,5600.00,'2027-06-30',30,19,'con_hang','2026-11-04 04:14:00'),(64,'LO20261110456','SP201',6,64400.00,'2026-11-18',0,16,'con_hang','2026-11-10 03:43:14'),(65,'LO20261110824','SP201',7,25000.00,'2026-11-25',6,12,'con_hang','2026-11-10 03:46:49'),(66,'LO20261110993','SP201',7,25000.00,'2026-11-26',19,9,'con_hang','2026-11-10 03:46:49'),(67,'LO20261110735','SP201',8,25000.00,'2026-11-15',0,-1,'con_hang','2026-11-10 04:04:37'),(68,'LO20261115378','SP201',12,65000.00,'2026-11-30',9,1,'con_hang','2026-11-15 05:17:31');
+INSERT INTO `kho_hang` VALUES (10,'LO-5','SP201',1,64400.00,'2027-06-30',26,12,'con_hang','2026-11-04 04:14:00'),(11,'LO-6','SP202',1,59500.00,'2027-06-30',28,20,'con_hang','2026-11-04 04:14:00'),(12,'LO-7','SP203',1,73500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(13,'LO-8','SP204',1,87500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(14,'LO-9','SP205',1,101500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(15,'LO-10','SP206',1,66500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(16,'LO-11','SP207',1,40600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(17,'LO-12','SP208',1,31500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(18,'LO-13','SP209',1,43400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(19,'LO-14','SP210',1,101500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(20,'LO-15','SP211',1,68600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(21,'LO-16','SP212',1,80500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(22,'LO-17','SP213',1,23800.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(23,'LO-18','SP214',1,25200.00,'2027-06-30',28,20,'con_hang','2026-11-04 04:14:00'),(24,'LO-19','SP215',1,17500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(25,'LO-20','SP216',2,5600.00,'2027-06-30',29,19,'con_hang','2026-11-04 04:14:00'),(26,'LO-21','SP217',2,10500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(27,'LO-22','SP218',2,15400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(28,'LO-23','SP219',2,15400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(29,'LO-24','SP220',2,17500.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(30,'LO-25','SP221',2,12600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(31,'LO-26','SP222',2,13300.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(32,'LO-27','SP223',2,11200.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(33,'LO-28','SP224',2,14700.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(34,'LO-29','SP225',2,45500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(35,'LO-30','SP226',2,19600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(36,'LO-31','SP227',2,24500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(37,'LO-32','SP228',3,36400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(38,'LO-33','SP229',3,40600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(39,'LO-34','SP230',3,50400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(40,'LO-35','SP231',3,33600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(41,'LO-36','SP232',3,87500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(42,'LO-37','SP233',3,22400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(43,'LO-38','SP234',3,26600.00,'2027-06-30',30,19,'con_hang','2026-11-04 04:14:00'),(44,'LO-39','SP235',3,25200.00,'2027-06-30',29,20,'con_hang','2026-11-04 04:14:00'),(45,'LO-40','SP236',3,4200.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(46,'LO-41','SP237',4,25200.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(47,'LO-42','SP238',4,24500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(48,'LO-43','SP239',4,26600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(49,'LO-44','SP240',4,20300.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(50,'LO-45','SP241',4,18900.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(51,'LO-46','SP242',4,22400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(52,'LO-47','SP243',4,17500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(53,'LO-48','SP244',4,23800.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(54,'LO-49','SP245',4,31500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(55,'LO-50','SP246',3,82600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(56,'LO-51','SP247',3,161000.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(57,'LO-52','SP248',3,66500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(58,'LO-53','SP249',3,94500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(59,'LO-54','SP250',3,8400.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(60,'LO-55','SP251',3,31500.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(61,'LO-56','SP252',3,16800.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(62,'LO-57','SP253',3,12600.00,'2027-06-30',30,20,'con_hang','2026-11-04 04:14:00'),(63,'LO-58','SP254',3,5600.00,'2027-06-30',30,19,'con_hang','2026-11-04 04:14:00'),(64,'LO20261110456','SP201',6,64400.00,'2026-11-18',0,15,'con_hang','2026-11-10 03:43:14'),(65,'LO20261110824','SP201',7,25000.00,'2026-11-25',6,12,'con_hang','2026-11-10 03:46:49'),(66,'LO20261110993','SP201',7,25000.00,'2026-11-26',19,9,'con_hang','2026-11-10 03:46:49'),(67,'LO20261110735','SP201',8,25000.00,'2026-11-15',0,-1,'con_hang','2026-11-10 04:04:37'),(68,'LO20261115378','SP201',12,65000.00,'2026-11-30',9,1,'con_hang','2026-11-15 05:17:31');
 /*!40000 ALTER TABLE `kho_hang` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `khuyen_mai`
+--
+
+DROP TABLE IF EXISTS `khuyen_mai`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `khuyen_mai` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `tenchuongtrinh` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `hangthanhvien` enum('TatCa','Dong','Bac','Vang','KimCuong') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'TatCa',
+  `phan_tram_giam` decimal(5,2) NOT NULL,
+  `dontoithieu` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `batdau` datetime NOT NULL,
+  `ketthuc` datetime NOT NULL,
+  `trangthai` enum('hoatdong','tamdung') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'hoatdong',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `khuyen_mai`
+--
+
+LOCK TABLES `khuyen_mai` WRITE;
+/*!40000 ALTER TABLE `khuyen_mai` DISABLE KEYS */;
+/*!40000 ALTER TABLE `khuyen_mai` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -407,6 +462,103 @@ INSERT INTO `nhanvien` VALUES ('NV01','TK02','Trần Văn Kho','0901000002','001
 UNLOCK TABLES;
 
 --
+-- Table structure for table `nhatky_thao_tac`
+--
+
+DROP TABLE IF EXISTS `nhatky_thao_tac`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `nhatky_thao_tac` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `id_nguoidung` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `hanh_dong` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `doi_tuong` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ma_doi_tuong` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `noi_dung` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_nhatky_nguoidung` (`id_nguoidung`),
+  KEY `idx_nhatky_doi_tuong` (`doi_tuong`,`ma_doi_tuong`),
+  CONSTRAINT `fk_nhatky_nguoidung` FOREIGN KEY (`id_nguoidung`) REFERENCES `nguoidung` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `nhatky_thao_tac`
+--
+
+LOCK TABLES `nhatky_thao_tac` WRITE;
+/*!40000 ALTER TABLE `nhatky_thao_tac` DISABLE KEYS */;
+/*!40000 ALTER TABLE `nhatky_thao_tac` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `phieu_giam_gia`
+--
+
+DROP TABLE IF EXISTS `phieu_giam_gia`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `phieu_giam_gia` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `ma` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `hangthanhvien` enum('TatCa','Dong','Bac','Vang','KimCuong') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'TatCa',
+  `phan_tram_giam` decimal(5,2) NOT NULL,
+  `dontoithieu` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `batdau` datetime NOT NULL,
+  `ketthuc` datetime NOT NULL,
+  `soluong` int NOT NULL DEFAULT '1',
+  `soluongdadung` int NOT NULL DEFAULT '0',
+  `trangthai` enum('hoatdong','tamdung') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'hoatdong',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_phieu_giam_gia_ma` (`ma`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `phieu_giam_gia`
+--
+
+LOCK TABLES `phieu_giam_gia` WRITE;
+/*!40000 ALTER TABLE `phieu_giam_gia` DISABLE KEYS */;
+/*!40000 ALTER TABLE `phieu_giam_gia` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `phieu_giam_gia_sudung`
+--
+
+DROP TABLE IF EXISTS `phieu_giam_gia_sudung`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `phieu_giam_gia_sudung` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `id_phieu` int NOT NULL,
+  `id_khachhang` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_donhang` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sotiengiam` decimal(12,2) NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_donhang_phieu` (`id_donhang`,`id_phieu`),
+  KEY `fk_phieu_sudung_phieu` (`id_phieu`),
+  KEY `fk_phieu_sudung_khachhang` (`id_khachhang`),
+  CONSTRAINT `fk_phieu_sudung_donhang` FOREIGN KEY (`id_donhang`) REFERENCES `donhang` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_phieu_sudung_khachhang` FOREIGN KEY (`id_khachhang`) REFERENCES `khachhang` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_phieu_sudung_phieu` FOREIGN KEY (`id_phieu`) REFERENCES `phieu_giam_gia` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `phieu_giam_gia_sudung`
+--
+
+LOCK TABLES `phieu_giam_gia_sudung` WRITE;
+/*!40000 ALTER TABLE `phieu_giam_gia_sudung` DISABLE KEYS */;
+/*!40000 ALTER TABLE `phieu_giam_gia_sudung` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `phieunhap`
 --
 
@@ -518,4 +670,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-19 13:07:25
+-- Dump completed on 2026-11-21 21:10:20

@@ -26,6 +26,26 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
         <p class="backoffice-notice backoffice-notice-error" role="alert"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></p>
     <?php endif; ?>
 
+    <form class="backoffice-panel p-3 mb-3 d-flex flex-wrap gap-2 align-items-end" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php" method="GET">
+        <label class="d-grid gap-1">
+            <span>Tìm đơn hàng</span>
+            <input type="search" name="tu_khoa" value="<?= htmlspecialchars($tu_khoa_don ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Mã đơn, tên hoặc số điện thoại">
+        </label>
+        <label class="d-grid gap-1">
+            <span>Trạng thái đơn</span>
+            <select name="trang_thai">
+                <option value="tat_ca" <?= ($trang_thai_loc ?? '') === '' || ($trang_thai_loc ?? '') === 'tat_ca' ? 'selected' : ''; ?>>Tất cả</option>
+                <option value="choxacnhan" <?= ($trang_thai_loc ?? '') === 'choxacnhan' ? 'selected' : ''; ?>>Chờ xác nhận</option>
+                <option value="daxacnhan" <?= ($trang_thai_loc ?? '') === 'daxacnhan' ? 'selected' : ''; ?>>Đã xác nhận</option>
+                <option value="danggiao" <?= ($trang_thai_loc ?? '') === 'danggiao' ? 'selected' : ''; ?>>Đang giao</option>
+                <option value="dagiao" <?= ($trang_thai_loc ?? '') === 'dagiao' ? 'selected' : ''; ?>>Đã giao</option>
+                <option value="dahuy" <?= ($trang_thai_loc ?? '') === 'dahuy' ? 'selected' : ''; ?>>Đã hủy</option>
+            </select>
+        </label>
+        <button class="backoffice-button" type="submit">Lọc đơn hàng</button>
+        <a class="backoffice-button backoffice-button-link" href="/quanlysieuthi/controller/staff/QuanLyDonHangController.php">Xóa lọc</a>
+    </form>
+
     <section class="backoffice-panel">
     <div class="backoffice-table-wrap">
     <table class="backoffice-table">
@@ -104,6 +124,20 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                                 <button class="backoffice-button admin-button-danger" type="submit">Hủy đơn</button>
                             </form>
                         </div>
+                    <?php elseif ($row['trangthai_donhang'] === 'danggiao'): ?>
+                        <form method="POST" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=cap_nhat_trang_thai" onsubmit="return confirm('Xác nhận đơn hàng đã giao hoàn tất?');">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="trangthai_donhang" value="dagiao">
+                            <button class="backoffice-button" type="submit">Xác nhận đã giao</button>
+                        </form>
+                        <form class="admin-cancel-order-form" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=huy&amp;id=<?= urlencode($row['id']); ?>" method="POST" onsubmit="return confirm('Hủy đơn đang giao và hoàn lại tồn kho?');">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <label>Lý do hủy</label>
+                            <textarea name="lydo_huy" maxlength="500" rows="2" required></textarea>
+                            <button class="backoffice-button admin-button-danger" type="submit">Hủy và hoàn kho</button>
+                        </form>
                     <?php elseif ($row['trangthai_donhang'] === 'daxacnhan'): ?>
                         <form method="POST" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=cap_nhat_trang_thai">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
@@ -111,12 +145,12 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                             <input type="hidden" name="trangthai_donhang" value="danggiao">
                             <button class="backoffice-button" type="submit">Bắt đầu giao</button>
                         </form>
-                    <?php elseif ($row['trangthai_donhang'] === 'danggiao'): ?>
-                        <form method="POST" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=cap_nhat_trang_thai" onsubmit="return confirm('Xác nhận đơn hàng đã giao hoàn tất?');">
+                        <form class="admin-cancel-order-form" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=huy&amp;id=<?= urlencode($row['id']); ?>" method="POST" onsubmit="return confirm('Hủy đơn đã xác nhận và hoàn lại tồn kho?');">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                             <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
-                            <input type="hidden" name="trangthai_donhang" value="dagiao">
-                            <button class="backoffice-button" type="submit">Xác nhận đã giao</button>
+                            <label>Lý do hủy</label>
+                            <textarea name="lydo_huy" maxlength="500" rows="2" required></textarea>
+                            <button class="backoffice-button admin-button-danger" type="submit">Hủy và hoàn kho</button>
                         </form>
                     <?php elseif ($row['trangthai_donhang'] === 'dagiao'): ?>
                         <span class="market-muted">Đơn hàng đã giao hoàn thành</span>

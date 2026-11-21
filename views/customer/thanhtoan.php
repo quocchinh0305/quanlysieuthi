@@ -2,6 +2,9 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -24,6 +27,7 @@ if (session_status() === PHP_SESSION_NONE) {
     <h1 class="market-section-title mb-4">Thanh toán đơn hàng</h1>
 
     <form class="market-panel p-3 p-md-4" action="/quanlysieuthi/controller/customer/ThanhToanController.php?action=xu_ly" method="POST">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
         <section class="market-form-section mb-4">
             <h2 class="h5 fw-bold mb-3">Thông tin người nhận hàng</h2>
 

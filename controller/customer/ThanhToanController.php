@@ -79,6 +79,12 @@ class ThanhToanController {
 
     public function xuLyThanhToan() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $maPhien = $_SESSION['csrf_token'] ?? '';
+            $maGuiLen = $_POST['csrf_token'] ?? '';
+            if ($maPhien === '' || !hash_equals($maPhien, $maGuiLen)) {
+                http_response_code(403);
+                exit('Yêu cầu không hợp lệ. Vui lòng tải lại trang và thử lại.');
+            }
             $maKhachHang = $this->getMaKhachHangDangNhap();
             if (empty($maKhachHang)) {
                 header("Location: /quanlysieuthi/views/auth/login.php");
@@ -118,9 +124,23 @@ class ThanhToanController {
                     if (!$this->thanhToanModel->kiemTraSanPhamDangBan($maSanPham)) {
                         throw new RuntimeException('Một sản phẩm trong giỏ đã ngừng bán. Vui lòng cập nhật lại giỏ hàng.');
                     }
+                    $soLuongTon = $this->thanhToanModel->laySoLuongTon($maSanPham);
+                    if ((int) $sanPhamTrongGio['soluong'] > $soLuongTon) {
+                        throw new RuntimeException('Sản phẩm "' . $sanPhamTrongGio['tensp'] . '" chỉ còn ' . $soLuongTon . ' sản phẩm.');
+                    }
                 }
 
-                $maDonHang = 'DH' . rand(1000, 9999);
+                $maDonHang = '';
+                for ($lanThu = 0; $lanThu < 10; $lanThu++) {
+                    $maUngCu = 'DH' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+                    if (!$this->thanhToanModel->kiemTraMaDonHangTonTai($maUngCu)) {
+                        $maDonHang = $maUngCu;
+                        break;
+                    }
+                }
+                if ($maDonHang === '') {
+                    throw new RuntimeException('Không thể tạo mã đơn hàng duy nhất. Vui lòng thử lại.');
+                }
                 $loaiDonHang = 'online';
                 $trangThaiDonHang = 'choxacnhan';
                 $trangThaiThanhToan = 'chuathanhtoan';
@@ -236,9 +256,14 @@ class ThanhToanController {
 
     public function muaLaiDonHang() {
         $maDonHang = isset($_GET['id']) ? $_GET['id'] : '';
+        $maKhachHang = $this->getMaKhachHangDangNhap();
+        if ($maKhachHang === '') {
+            header("Location: /quanlysieuthi/views/auth/login.php");
+            exit();
+        }
 
         if (!empty($maDonHang)) {
-            $ketQuaTruyVan = $this->thanhToanModel->getChiTietDonHangDeMuaLai($maDonHang);
+            $ketQuaTruyVan = $this->thanhToanModel->getChiTietDonHangDeMuaLai($maDonHang, $maKhachHang);
 
             if ($ketQuaTruyVan->num_rows > 0) {
                 if (!isset($_SESSION['cart'])) {

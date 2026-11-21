@@ -12,6 +12,9 @@ class KhachHangController {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
 
         $id_khachhang = isset($_SESSION['customer_id']) ? $_SESSION['customer_id'] : '';
         if (empty($id_khachhang)) {
@@ -36,6 +39,7 @@ class KhachHangController {
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->xacThucCsrf();
             $hoten = trim($_POST['hoten'] ?? '');
             $sodienthoai = trim($_POST['sodienthoai'] ?? '');
             $diachi = trim($_POST['diachi'] ?? '');
@@ -72,6 +76,7 @@ class KhachHangController {
             header("Location: /quanlysieuthi/controller/customer/KhachHangController.php?action=taiKhoan");
             exit();
         }
+        $this->xacThucCsrf();
 
         $matkhau_hien_tai = is_string($_POST['matkhau_hien_tai'] ?? null) ? $_POST['matkhau_hien_tai'] : '';
         $matkhau_moi = is_string($_POST['matkhau_moi'] ?? null) ? $_POST['matkhau_moi'] : '';
@@ -110,12 +115,26 @@ class KhachHangController {
             header("Location: /quanlysieuthi/views/auth/login.php");
             exit();
         }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức yêu cầu không được hỗ trợ.');
+        }
+        $this->xacThucCsrf();
         $this->khachHangModel->xoaTaiKhoanKhachHang($id_khachhang, $user_id);
 
         session_unset();
         session_destroy();
         header("Location: /quanlysieuthi/views/auth/login.php");
         exit();
+    }
+
+    private function xacThucCsrf() {
+        $maPhien = $_SESSION['csrf_token'] ?? '';
+        $maGuiLen = $_POST['csrf_token'] ?? '';
+        if ($maPhien === '' || !hash_equals($maPhien, $maGuiLen)) {
+            http_response_code(403);
+            exit('Yêu cầu không hợp lệ. Vui lòng tải lại trang và thử lại.');
+        }
     }
 }
 

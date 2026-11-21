@@ -112,7 +112,9 @@ $tong_tien = 0;
                     <strong><?= number_format($tong_tien, 0, ',', '.'); ?>đ</strong>
                 </div>
                 <?php if (!empty($gio_hang_pos)): ?>
-                    <a class="pos-clear-link" href="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=xoagio">Xóa trắng hóa đơn này</a>
+                    <form action="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=xoagio" method="POST" onsubmit="return confirm('Xóa toàn bộ sản phẩm trong hóa đơn hiện tại?');">
+                        <button class="pos-clear-link" type="submit">Xóa trắng hóa đơn này</button>
+                    </form>
                 <?php endif; ?>
             </section>
 
@@ -137,6 +139,8 @@ $tong_tien = 0;
                         <label><input type="radio" name="phuong_thuc_thanh_toan" value="chuyenkhoan"> Chuyển khoản</label>
                         <label><input type="radio" name="phuong_thuc_thanh_toan" value="the"> Thẻ ngân hàng</label>
                     </fieldset>
+                    <label class="pos-label" for="tien_khach_tra">Tiền khách đưa (áp dụng khi thanh toán tiền mặt)</label>
+                    <input class="pos-input" id="tien_khach_tra" type="number" name="tien_khach_tra" min="0" step="1000" value="0">
                     <button class="pos-button pos-button-primary pos-pay-button" type="submit">Xác nhận thanh toán &amp; In hóa đơn</button>
                 </form>
             </section>
@@ -149,6 +153,13 @@ $tong_tien = 0;
                     <h2>Danh sách sản phẩm trong siêu thị</h2>
                 </div>
             </div>
+            <form class="pos-scan-form mb-3" action="/quanlysieuthi/controller/staff/BanHangController.php" method="GET">
+                <label for="tu_khoa_pos">Tìm trong danh sách sản phẩm</label>
+                <div class="pos-scan-controls">
+                    <input id="tu_khoa_pos" type="search" name="tu_khoa" value="<?= htmlspecialchars($tu_khoa_pos ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Tên, mã sản phẩm hoặc mã vạch">
+                    <button class="pos-button pos-button-primary" type="submit">Tìm kiếm</button>
+                </div>
+            </form>
             <div class="pos-table-wrap">
                 <table class="pos-table">
                     <thead>

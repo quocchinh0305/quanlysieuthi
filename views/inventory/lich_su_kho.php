@@ -89,8 +89,8 @@ function hienThiGiaTriKho($value) {
                             <?php
                             $loai_xuat = [
                                 'len_quay_ke' => 'Chuyển lên quầy kệ',
-                                'xuat_huy' => 'Xuất hủy',
-                                'tra_ncc' => 'Trả nhà cung cấp'
+                                'xuat_huy_hsd' => 'Xuất hủy hàng hỏng / hết hạn',
+                                'tra_nha_cung_cap' => 'Trả nhà cung cấp'
                             ];
                             ?>
                             <tr>

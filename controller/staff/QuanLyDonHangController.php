@@ -48,7 +48,9 @@ class QuanLyDonHangController {
     }
 
     public function danhSach() {
-        $danh_sach_don = $this->donHangModel->getDonChoXacNhan();
+        $tu_khoa_don = trim($_GET['tu_khoa'] ?? '');
+        $trang_thai_loc = trim($_GET['trang_thai'] ?? '');
+        $danh_sach_don = $this->donHangModel->getDonChoXacNhan($tu_khoa_don, $trang_thai_loc);
         $danh_sach_chi_tiet_don = [];
         $ket_qua_chi_tiet = $this->donHangModel->getSanPhamCacDonDangHienThi();
         while ($chi_tiet = $ket_qua_chi_tiet->fetch_assoc()) {
@@ -99,6 +101,13 @@ class QuanLyDonHangController {
                 throw new RuntimeException('Không thể cập nhật trạng thái đơn hàng.');
             }
 
+            $this->donHangModel->ghiNhatKy(
+                $_SESSION['user_id'] ?? '',
+                'duyet_don',
+                'donhang',
+                $id,
+                'Nhân viên duyệt đơn và trừ tồn kho.'
+            );
             $this->conn->commit();
         } catch (Exception $e) {
             $this->conn->rollback();
@@ -127,10 +136,38 @@ class QuanLyDonHangController {
             exit();
         }
 
-        if (!$this->donHangModel->huyDonHang($id, $reason)) {
-            $_SESSION['order_error'] = 'Không thể hủy đơn này. Đơn có thể đã được xử lý trước đó.';
-        } else {
-            $_SESSION['order_notice'] = 'Đã hủy đơn và lưu lý do để khách hàng theo dõi.';
+        $this->conn->begin_transaction();
+        try {
+            $donHang = $this->donHangModel->layTrangThaiDonDeHuy($id);
+            if (!$donHang) {
+                throw new RuntimeException('Không tìm thấy đơn hàng.');
+            }
+
+            if ($donHang['trangthai_donhang'] === 'choxacnhan') {
+                if (!$this->donHangModel->huyDonHang($id, $reason)) {
+                    throw new RuntimeException('Không thể hủy đơn này. Đơn có thể đã được xử lý trước đó.');
+                }
+            } elseif (in_array($donHang['trangthai_donhang'], ['daxacnhan', 'danggiao'], true)) {
+                $this->donHangModel->hoanTonKhoKhiHuyDon($id);
+                if (!$this->donHangModel->huyDonDaDuocDuyet($id, $reason)) {
+                    throw new RuntimeException('Không thể hủy đơn này. Đơn có thể đã được xử lý trước đó.');
+                }
+            } else {
+                throw new RuntimeException('Chỉ có thể hủy đơn đang chờ xác nhận, đã xác nhận hoặc đang giao.');
+            }
+
+            $this->donHangModel->ghiNhatKy(
+                $_SESSION['user_id'] ?? '',
+                'huy_don',
+                'donhang',
+                $id,
+                $reason
+            );
+            $this->conn->commit();
+            $_SESSION['order_notice'] = 'Đã hủy đơn và hoàn kho; lý do đã được lưu.';
+        } catch (Exception $loi) {
+            $this->conn->rollback();
+            $_SESSION['order_error'] = 'Không thể hủy đơn: ' . $loi->getMessage();
         }
 
         header("Location: QuanLyDonHangController.php");

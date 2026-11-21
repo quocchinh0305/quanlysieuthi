@@ -35,6 +35,32 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
     <hr>
 
     <h3>Danh Sách Lô Hàng Trong Kho</h3>
+    <section class="backoffice-panel mb-3">
+        <div class="row g-3 p-3">
+            <div class="col-6 col-lg-3"><strong><?= number_format((int) ($tong_quan_canh_bao['tong_lo'] ?? 0), 0, ',', '.'); ?></strong><br>Tổng lô đang có hàng</div>
+            <div class="col-6 col-lg-3"><strong><?= number_format((int) ($tong_quan_canh_bao['lo_sap_het'] ?? 0), 0, ',', '.'); ?></strong><br>Lô tồn kho ≤ 10</div>
+            <div class="col-6 col-lg-3"><strong><?= number_format((int) ($tong_quan_canh_bao['lo_sap_het_han'] ?? 0), 0, ',', '.'); ?></strong><br>Lô sắp hết hạn 7 ngày</div>
+            <div class="col-6 col-lg-3"><strong><?= number_format((int) ($tong_quan_canh_bao['lo_da_het_han'] ?? 0), 0, ',', '.'); ?></strong><br>Lô đã hết hạn</div>
+        </div>
+    </section>
+    <form class="backoffice-panel mb-3 p-3 d-flex flex-wrap gap-2 align-items-end" action="/quanlysieuthi/controller/inventory/KhoHangController.php" method="GET">
+        <label class="d-grid gap-1">
+            <span>Tìm mã lô hoặc tên sản phẩm</span>
+            <input type="search" name="tu_khoa" value="<?= htmlspecialchars($tu_khoa_kho ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Nhập từ khóa">
+        </label>
+        <label class="d-grid gap-1">
+            <span>Bộ lọc cảnh báo</span>
+            <select name="bo_loc">
+                <option value="tat_ca" <?= ($bo_loc_kho ?? '') === 'tat_ca' ? 'selected' : ''; ?>>Tất cả lô hàng</option>
+                <option value="can_nhap" <?= ($bo_loc_kho ?? '') === 'can_nhap' ? 'selected' : ''; ?>>Tồn kho thấp</option>
+                <option value="sap_het_han" <?= ($bo_loc_kho ?? '') === 'sap_het_han' ? 'selected' : ''; ?>>Sắp hết hạn</option>
+                <option value="het_han" <?= ($bo_loc_kho ?? '') === 'het_han' ? 'selected' : ''; ?>>Đã hết hạn</option>
+                <option value="het_quay" <?= ($bo_loc_kho ?? '') === 'het_quay' ? 'selected' : ''; ?>>Hết hàng trên quầy</option>
+            </select>
+        </label>
+        <button class="backoffice-button" type="submit">Áp dụng</button>
+        <a class="backoffice-button backoffice-button-link" href="/quanlysieuthi/controller/inventory/KhoHangController.php">Xóa lọc</a>
+    </form>
     <section class="backoffice-panel backoffice-table-wrap">
     <table class="backoffice-table">
         <tr>

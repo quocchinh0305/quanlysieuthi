@@ -45,6 +45,34 @@ class ThanhToanModel {
         return $stmt->get_result()->num_rows > 0;
     }
 
+    public function kiemTraMaDonHangTonTai($idDonHang) {
+        $stmt = $this->conn->prepare("SELECT id FROM donhang WHERE id = ?");
+        $stmt->bind_param("s", $idDonHang);
+        $stmt->execute();
+        $tonTai = $stmt->get_result()->num_rows > 0;
+        $stmt->close();
+        return $tonTai;
+    }
+
+    public function laySoLuongTon($idSanPham) {
+        $stmt = $this->conn->prepare("
+            SELECT GREATEST(sl_quay, 0) AS ton_quay,
+                   GREATEST(sl_kho, 0) AS ton_kho
+            FROM kho_hang
+            WHERE id_sp = ?
+            FOR UPDATE
+        ");
+        $stmt->bind_param("s", $idSanPham);
+        $stmt->execute();
+        $ketQua = $stmt->get_result();
+        $tongTon = 0;
+        while ($dong = $ketQua->fetch_assoc()) {
+            $tongTon += (int) $dong['ton_quay'] + (int) $dong['ton_kho'];
+        }
+        $stmt->close();
+        return $tongTon;
+    }
+
     public function getDonHang($id) {
         $stmt = $this->conn->prepare("SELECT * FROM donhang WHERE id = ?");
         $stmt->bind_param("s", $id);
@@ -94,9 +122,15 @@ class ThanhToanModel {
         return $stmt->affected_rows === 1;
     }
 
-    public function getChiTietDonHangDeMuaLai($id) {
-        $stmt = $this->conn->prepare("SELECT i.id_sp, i.soluong, i.gia, s.tensp, s.donvi FROM items_donhang i LEFT JOIN sanpham s ON i.id_sp = s.id WHERE i.id_donhang = ?");
-        $stmt->bind_param("s", $id);
+    public function getChiTietDonHangDeMuaLai($id, $idKhachHang) {
+        $stmt = $this->conn->prepare("
+            SELECT i.id_sp, i.soluong, i.gia, s.tensp, s.donvi
+            FROM donhang d
+            INNER JOIN items_donhang i ON i.id_donhang = d.id
+            LEFT JOIN sanpham s ON s.id = i.id_sp
+            WHERE d.id = ? AND d.id_khachhang = ?
+        ");
+        $stmt->bind_param("ss", $id, $idKhachHang);
         $stmt->execute();
         return $stmt->get_result();
     }

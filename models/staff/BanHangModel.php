@@ -6,8 +6,22 @@ class BanHangModel {
         $this->conn = $db;
     }
 
-    public function getDanhSachSanPham() {
-        return $this->conn->query("SELECT * FROM sanpham WHERE trangthai = 'dangban'");
+    public function getDanhSachSanPham($tuKhoa = '') {
+        $tuKhoa = trim($tuKhoa);
+        if ($tuKhoa === '') {
+            return $this->conn->query("SELECT * FROM sanpham WHERE trangthai = 'dangban' ORDER BY tensp");
+        }
+
+        $tuKhoaTim = '%' . $tuKhoa . '%';
+        $stmt = $this->conn->prepare("
+            SELECT * FROM sanpham
+            WHERE trangthai = 'dangban'
+              AND (id LIKE ? OR mavach LIKE ? OR tensp LIKE ?)
+            ORDER BY tensp
+        ");
+        $stmt->bind_param("sss", $tuKhoaTim, $tuKhoaTim, $tuKhoaTim);
+        $stmt->execute();
+        return $stmt->get_result();
     }
 
     public function getSanPhamTheoMaVach($maVach) {
@@ -22,6 +36,19 @@ class BanHangModel {
         $stmt->bind_param("s", $idSanPham);
         $stmt->execute();
         return $stmt->get_result()->num_rows > 0;
+    }
+
+    public function getSoLuongTonQuay($idSanPham) {
+        $stmt = $this->conn->prepare("
+            SELECT COALESCE(SUM(GREATEST(sl_quay, 0)), 0) AS so_luong
+            FROM kho_hang
+            WHERE id_sp = ?
+        ");
+        $stmt->bind_param("s", $idSanPham);
+        $stmt->execute();
+        $dong = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return (int) ($dong['so_luong'] ?? 0);
     }
 
     public function getNhanVienIdTheoTaiKhoan($idTaiKhoan) {

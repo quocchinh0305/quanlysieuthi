@@ -2,10 +2,29 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
 require_once "../../config/database.php";
 require_once __DIR__ . "/../../config/product_images.php";
 require_once __DIR__ . "/../../config/product_search.php";
+require_once __DIR__ . "/../../models/customer/ProductModel.php";
+
+$modelSanPham = new ProductModel($conn);
+
+if (($_GET['action'] ?? '') === 'chi_tiet') {
+    $maSanPham = trim($_GET['id'] ?? '');
+    $sanPham = $maSanPham !== '' ? $modelSanPham->getChiTietSanPham($maSanPham) : null;
+    if (!$sanPham) {
+        http_response_code(404);
+    }
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    require __DIR__ . '/chi_tiet_san_pham.php';
+    exit;
+}
 
 if (($_GET['ajax'] ?? '') === 'product_suggestions') {
     header('Content-Type: application/json; charset=utf-8');
@@ -76,6 +95,60 @@ if (!empty($id_dm_chon)) {
 
 $danh_sach_san_pham = $ket_qua_san_pham ? $ket_qua_san_pham->fetch_all(MYSQLI_ASSOC) : [];
 $danh_sach_san_pham = filterProductsBySearch($danh_sach_san_pham, $tu_khoa);
+
+$gia_tu = filter_var($_GET['gia_tu'] ?? '', FILTER_VALIDATE_FLOAT);
+$gia_den = filter_var($_GET['gia_den'] ?? '', FILTER_VALIDATE_FLOAT);
+$chi_con_hang = ($_GET['chi_con_hang'] ?? '') === '1';
+$sap_xep = in_array($_GET['sap_xep'] ?? '', ['gia_tang', 'gia_giam', 'ten_a_z', 'ten_z_a'], true)
+    ? $_GET['sap_xep']
+    : 'mac_dinh';
+
+if ($gia_tu !== false) {
+    $gia_tu = max(0, (float) $gia_tu);
+    $danh_sach_san_pham = array_values(array_filter(
+        $danh_sach_san_pham,
+        static fn ($sanPham) => (float) $sanPham['giasp'] >= $gia_tu
+    ));
+}
+if ($gia_den !== false) {
+    $gia_den = max(0, (float) $gia_den);
+    $danh_sach_san_pham = array_values(array_filter(
+        $danh_sach_san_pham,
+        static fn ($sanPham) => (float) $sanPham['giasp'] <= $gia_den
+    ));
+}
+if ($chi_con_hang) {
+    $danh_sach_san_pham = array_values(array_filter(
+        $danh_sach_san_pham,
+        static fn ($sanPham) => (int) $sanPham['so_luong_ton'] > 0
+    ));
+}
+
+usort($danh_sach_san_pham, static function ($a, $b) use ($sap_xep) {
+    switch ($sap_xep) {
+        case 'gia_tang':
+            return (float) $a['giasp'] <=> (float) $b['giasp'];
+        case 'gia_giam':
+            return (float) $b['giasp'] <=> (float) $a['giasp'];
+        case 'ten_a_z':
+            return mb_strtolower($a['tensp'], 'UTF-8') <=> mb_strtolower($b['tensp'], 'UTF-8');
+        case 'ten_z_a':
+            return mb_strtolower($b['tensp'], 'UTF-8') <=> mb_strtolower($a['tensp'], 'UTF-8');
+        default:
+            return strcmp((string) $a['id'], (string) $b['id']);
+    }
+});
+
+$soSanPhamMoiTrang = 12;
+$tongSanPham = count($danh_sach_san_pham);
+$tongTrang = max(1, (int) ceil($tongSanPham / $soSanPhamMoiTrang));
+$trangHienTai = filter_var($_GET['trang'] ?? 1, FILTER_VALIDATE_INT);
+$trangHienTai = $trangHienTai === false ? 1 : max(1, min($tongTrang, $trangHienTai));
+$danhSachSanPhamTrang = array_slice(
+    $danh_sach_san_pham,
+    ($trangHienTai - 1) * $soSanPhamMoiTrang,
+    $soSanPhamMoiTrang
+);
 
 $tong_so_mat_hang_gio = 0;
 if (isset($_SESSION['cart'])) {
@@ -251,9 +324,42 @@ foreach (array_keys($bieu_tuong_danh_muc) as $ma_danh_muc) {
                     <span class="market-muted small">Chất lượng tươi ngon, giá hợp lý</span>
                 </div>
 
-                <?php if (!empty($danh_sach_san_pham)): ?>
+                <form class="market-product-filters mb-4" action="dashboard.php" method="GET">
+                    <?php if ($id_dm_chon !== ''): ?>
+                        <input type="hidden" name="danhmuc" value="<?= htmlspecialchars($id_dm_chon, ENT_QUOTES, 'UTF-8'); ?>">
+                    <?php endif; ?>
+                    <?php if ($tu_khoa !== ''): ?>
+                        <input type="hidden" name="keyword" value="<?= htmlspecialchars($tu_khoa, ENT_QUOTES, 'UTF-8'); ?>">
+                    <?php endif; ?>
+                    <label>
+                        <span>Giá từ</span>
+                        <input type="number" name="gia_tu" min="0" step="1000" value="<?= $gia_tu !== false ? (int) $gia_tu : ''; ?>" placeholder="0đ">
+                    </label>
+                    <label>
+                        <span>Giá đến</span>
+                        <input type="number" name="gia_den" min="0" step="1000" value="<?= $gia_den !== false ? (int) $gia_den : ''; ?>" placeholder="Không giới hạn">
+                    </label>
+                    <label>
+                        <span>Sắp xếp</span>
+                        <select name="sap_xep">
+                            <option value="mac_dinh" <?= $sap_xep === 'mac_dinh' ? 'selected' : ''; ?>>Mặc định</option>
+                            <option value="gia_tang" <?= $sap_xep === 'gia_tang' ? 'selected' : ''; ?>>Giá thấp đến cao</option>
+                            <option value="gia_giam" <?= $sap_xep === 'gia_giam' ? 'selected' : ''; ?>>Giá cao đến thấp</option>
+                            <option value="ten_a_z" <?= $sap_xep === 'ten_a_z' ? 'selected' : ''; ?>>Tên A-Z</option>
+                            <option value="ten_z_a" <?= $sap_xep === 'ten_z_a' ? 'selected' : ''; ?>>Tên Z-A</option>
+                        </select>
+                    </label>
+                    <label class="market-filter-checkbox">
+                        <input type="checkbox" name="chi_con_hang" value="1" <?= $chi_con_hang ? 'checked' : ''; ?>>
+                        <span>Chỉ xem còn hàng</span>
+                    </label>
+                    <button class="btn market-btn-primary" type="submit">Áp dụng bộ lọc</button>
+                    <a class="btn btn-light" href="dashboard.php<?= $id_dm_chon !== '' ? '?danhmuc=' . urlencode($id_dm_chon) : ''; ?>">Xóa bộ lọc</a>
+                </form>
+
+                <?php if (!empty($danhSachSanPhamTrang)): ?>
                     <div class="row row-cols-2 row-cols-md-3 g-3" id="san-pham-list">
-                        <?php foreach ($danh_sach_san_pham as $san_pham): ?>
+                        <?php foreach ($danhSachSanPhamTrang as $san_pham): ?>
                             <?php
                             $ma_danh_muc_goc = substr((string) $san_pham['id_danhmuc'], 0, 4);
                             $bieu_tuong_san_pham = $bieu_tuong_danh_muc[$ma_danh_muc_goc] ?? '🛍️';
@@ -264,27 +370,50 @@ foreach (array_keys($bieu_tuong_danh_muc) as $ma_danh_muc) {
                                 <article class="card market-product-card">
                                     <div class="market-product-art">
                                         <?php if ($anh_san_pham !== ''): ?>
-                                            <img src="<?= htmlspecialchars($anh_san_pham, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($san_pham['tensp'], ENT_QUOTES, 'UTF-8'); ?>" loading="lazy">
+                                            <a href="dashboard.php?action=chi_tiet&amp;id=<?= urlencode((string) $san_pham['id']); ?>">
+                                                <img src="<?= htmlspecialchars($anh_san_pham, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($san_pham['tensp'], ENT_QUOTES, 'UTF-8'); ?>" loading="lazy">
+                                            </a>
                                         <?php else: ?>
-                                            <span aria-hidden="true"><?= $bieu_tuong_san_pham; ?></span>
+                                            <a href="dashboard.php?action=chi_tiet&amp;id=<?= urlencode((string) $san_pham['id']); ?>"><span aria-hidden="true"><?= $bieu_tuong_san_pham; ?></span></a>
                                         <?php endif; ?>
                                     </div>
                                     <div class="card-body d-flex flex-column p-3">
                                         <span class="small market-muted mb-2"><?= htmlspecialchars($san_pham['tendanhmuc'], ENT_QUOTES, 'UTF-8'); ?></span>
-                                        <h3 class="market-product-name"><?= htmlspecialchars($san_pham['tensp'], ENT_QUOTES, 'UTF-8'); ?></h3>
+                                        <h3 class="market-product-name"><a href="dashboard.php?action=chi_tiet&amp;id=<?= urlencode((string) $san_pham['id']); ?>"><?= htmlspecialchars($san_pham['tensp'], ENT_QUOTES, 'UTF-8'); ?></a></h3>
                                         <p class="small market-muted mb-2"><?= htmlspecialchars($san_pham['mota'] ?? '', ENT_QUOTES, 'UTF-8'); ?></p>
                                         <div class="market-product-price mb-1"><?= number_format((float) $san_pham['giasp'], 0, ',', '.'); ?>đ <span class="small fw-normal">/ <?= htmlspecialchars($san_pham['donvi'], ENT_QUOTES, 'UTF-8'); ?></span></div>
                                         <div class="small <?= $so_luong_ton > 0 ? 'text-success' : 'text-secondary'; ?> mb-3"><?= $so_luong_ton > 0 ? 'Còn hàng' : 'Tạm hết hàng'; ?></div>
                                         <?php if ($so_luong_ton > 0): ?>
-                                            <a class="btn market-btn-primary w-100 mt-auto" href="../../controller/customer/CartController.php?action=add&amp;id=<?= urlencode((string) $san_pham['id']); ?>">+ Thêm vào giỏ</a>
+                                            <form action="/quanlysieuthi/controller/customer/CartController.php?action=add" method="POST">
+                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                                                <input type="hidden" name="id" value="<?= htmlspecialchars((string) $san_pham['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                <button class="btn market-btn-primary w-100 mt-auto" type="submit">+ Thêm vào giỏ</button>
+                                            </form>
                                         <?php else: ?>
-                                            <button class="btn btn-light w-100 mt-auto" type="button" disabled>Hết hàng</button>
+                                            <button class="btn btn-light w-100 mt-auto" type="button" disabled>Tạm hết hàng</button>
                                         <?php endif; ?>
                                     </div>
                                 </article>
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php if ($tongTrang > 1): ?>
+                        <?php
+                        $thamSoPhanTrang = $_GET;
+                        unset($thamSoPhanTrang['trang']);
+                        ?>
+                        <nav class="market-pagination mt-4" aria-label="Phân trang sản phẩm">
+                            <?php if ($trangHienTai > 1): ?>
+                                <?php $thamSoPhanTrang['trang'] = $trangHienTai - 1; ?>
+                                <a href="dashboard.php?<?= htmlspecialchars(http_build_query($thamSoPhanTrang), ENT_QUOTES, 'UTF-8'); ?>">&larr; Trang trước</a>
+                            <?php endif; ?>
+                            <span>Trang <?= $trangHienTai ?> / <?= $tongTrang ?> · <?= $tongSanPham ?> sản phẩm</span>
+                            <?php if ($trangHienTai < $tongTrang): ?>
+                                <?php $thamSoPhanTrang['trang'] = $trangHienTai + 1; ?>
+                                <a href="dashboard.php?<?= htmlspecialchars(http_build_query($thamSoPhanTrang), ENT_QUOTES, 'UTF-8'); ?>">Trang tiếp &rarr;</a>
+                            <?php endif; ?>
+                        </nav>
+                    <?php endif; ?>
                 <?php else: ?>
                     <div class="market-empty" id="san-pham-list">
                         <div class="fs-1 mb-2" aria-hidden="true">🛍️</div>

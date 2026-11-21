@@ -580,6 +580,131 @@ body.market-page {
     text-align: center;
 }
 
+.market-product-filters {
+    align-items: end;
+    background: #fff;
+    border: 1px solid #e6eee7;
+    border-radius: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    padding: 1rem;
+}
+
+.market-product-filters label {
+    display: grid;
+    gap: .35rem;
+    min-width: 140px;
+}
+
+.market-product-filters label > span {
+    color: #56675b;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.market-product-filters input,
+.market-product-filters select {
+    border: 1px solid #dbe4dc;
+    border-radius: 9px;
+    min-height: 42px;
+    padding: .55rem .7rem;
+}
+
+.market-product-filters .market-filter-checkbox {
+    align-items: center;
+    display: flex;
+    gap: .45rem;
+    min-height: 42px;
+}
+
+.market-product-filters .market-filter-checkbox input {
+    min-height: auto;
+}
+
+.market-pagination {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+}
+
+.market-pagination a {
+    border: 1px solid #dbe4dc;
+    border-radius: 999px;
+    color: var(--market-green-dark);
+    font-weight: 700;
+    padding: .55rem 1rem;
+    text-decoration: none;
+}
+
+.market-product-name a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.market-detail-panel {
+    background: #fff;
+    border: 1px solid #e6eee7;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.market-detail-image {
+    align-items: center;
+    background: linear-gradient(145deg, #f4faf4, #fbf9ee);
+    display: flex;
+    justify-content: center;
+    min-height: 420px;
+    padding: 2rem;
+}
+
+.market-detail-image img {
+    max-height: 380px;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.market-detail-title {
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 800;
+}
+
+.market-detail-price {
+    color: var(--market-green-dark);
+    font-size: 1.8rem;
+    font-weight: 800;
+}
+
+.market-detail-price span {
+    font-size: .95rem;
+    font-weight: 600;
+}
+
+.market-detail-description {
+    border-top: 1px solid #edf2ed;
+    padding-top: 1.25rem;
+}
+
+.market-detail-meta {
+    display: grid;
+    gap: .7rem;
+}
+
+.market-detail-meta div {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+}
+
+.market-detail-meta dt {
+    color: #6b766d;
+}
+
+.market-detail-meta dd {
+    margin: 0;
+    font-weight: 700;
+}
+
 .pos-page {
     min-height: 100vh;
 }

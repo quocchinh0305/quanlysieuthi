@@ -89,19 +89,25 @@ $tong_tien = 0;
                                                         <form action="/quanlysieuthi/controller/customer/CartController.php?action=change_quantity" method="POST">
                                                             <input type="hidden" name="id" value="<?= $safe_id; ?>">
                                                             <input type="hidden" name="delta" value="-1">
+                                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
                                                             <button type="submit"<?= $soluong <= 1 ? ' disabled' : ''; ?> aria-label="Giảm <?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?>">−</button>
                                                         </form>
                                                         <span class="market-quantity-stepper-value" aria-live="polite"><?= $soluong; ?></span>
                                                         <form action="/quanlysieuthi/controller/customer/CartController.php?action=change_quantity" method="POST">
                                                             <input type="hidden" name="id" value="<?= $safe_id; ?>">
                                                             <input type="hidden" name="delta" value="1">
+                                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
                                                             <button type="submit" aria-label="Tăng <?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?>">+</button>
                                                         </form>
                                                     </div>
                                                 </td>
                                                 <td class="text-nowrap fw-semibold"><?= number_format($thanh_tien, 0, ',', '.'); ?>đ</td>
                                                 <td>
-                                                    <a class="btn btn-sm btn-outline-danger" href="/quanlysieuthi/controller/customer/CartController.php?action=delete&amp;id=<?= urlencode((string) $id); ?>" onclick="return confirm('Bạn có chắc muốn xóa sản phẩm này?');" aria-label="Xóa <?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?>">Xóa</a>
+                                                    <form action="/quanlysieuthi/controller/customer/CartController.php?action=delete" method="POST" onsubmit="return confirm('Bạn có chắc muốn xóa sản phẩm này?');">
+                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                                                        <input type="hidden" name="id" value="<?= $safe_id; ?>">
+                                                        <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Xóa <?= htmlspecialchars($item['tensp'], ENT_QUOTES, 'UTF-8'); ?>">Xóa</button>
+                                                    </form>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>

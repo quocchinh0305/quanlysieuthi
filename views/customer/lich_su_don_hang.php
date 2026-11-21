@@ -79,7 +79,7 @@ if (session_status() === PHP_SESSION_NONE) {
                                                 <button class="btn btn-sm btn-outline-danger" type="submit">Hủy đơn</button>
                                             </form>
                                         <?php else: ?>
-                                            <a class="btn btn-sm market-btn-primary" href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=mua_lai&id=<?= $row['id']; ?>">Mua lại</a>
+                                            <a class="btn btn-sm market-btn-primary" href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=mua_lai&amp;id=<?= urlencode($row['id']); ?>">Mua lại</a>
                                         <?php endif; ?>
                                     </td>
                                 </tr>

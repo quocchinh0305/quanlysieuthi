@@ -42,6 +42,9 @@ class CartController {
     }
 
     public function index() {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
         $cart = $_SESSION['cart'] ?? [];
         foreach ($cart as $id => $item) {
             $product = $this->productModel->getProductById($id);
@@ -63,7 +66,12 @@ class CartController {
     }
 
     public function add() {
-        $id = trim($_GET['id'] ?? '');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức yêu cầu không được hỗ trợ.');
+        }
+        $this->xacThucCsrf();
+        $id = trim($_POST['id'] ?? '');
 
         if ($id === '') {
             header("Location: /quanlysieuthi/views/customer/dashboard.php");
@@ -158,6 +166,7 @@ class CartController {
     }
 
     public function changeQuantity() {
+        $this->xacThucCsrf();
         $id = $_POST['id'] ?? null;
         $delta = $_POST['delta'] ?? null;
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($id) || $id === '' || !in_array($delta, ['1', '-1'], true)) {
@@ -198,7 +207,12 @@ class CartController {
     }
 
     public function delete() {
-        $id = trim($_GET['id'] ?? '');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức yêu cầu không được hỗ trợ.');
+        }
+        $this->xacThucCsrf();
+        $id = trim($_POST['id'] ?? '');
 
         if ($id !== '' && isset($_SESSION['cart'][$id])) {
             unset($_SESSION['cart'][$id]);
@@ -207,6 +221,15 @@ class CartController {
 
         header("Location: /quanlysieuthi/controller/customer/CartController.php?action=index");
         exit();
+    }
+
+    private function xacThucCsrf() {
+        $maPhien = $_SESSION['csrf_token'] ?? '';
+        $maGuiLen = $_POST['csrf_token'] ?? '';
+        if ($maPhien === '' || !hash_equals($maPhien, $maGuiLen)) {
+            http_response_code(403);
+            exit('Yêu cầu không hợp lệ. Vui lòng tải lại trang và thử lại.');
+        }
     }
 }
 

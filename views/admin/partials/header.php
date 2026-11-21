@@ -10,10 +10,12 @@ $danhSachDieuHuongQuanTri = [
     'products' => ['Sản phẩm', '/quanlysieuthi/controller/admin/SanPhamController.php?hanh_dong=danh_sach'],
     'suppliers' => ['Nhà cung cấp', '/quanlysieuthi/controller/admin/NhaCungCapController.php'],
     'customers' => ['Khách hàng', '/quanlysieuthi/controller/admin/KhachHangController.php'],
+    'promotions' => ['Khuyến mãi', '/quanlysieuthi/controller/admin/KhuyenMaiController.php'],
     'sales' => ['Bán hàng tại quầy', '/quanlysieuthi/controller/staff/BanHangController.php'],
     'orders' => ['Đơn hàng online', '/quanlysieuthi/controller/staff/QuanLyDonHangController.php'],
     'inventory' => ['Quản lý kho', '/quanlysieuthi/controller/inventory/KhoHangController.php'],
-    'attendance' => ['Điểm danh', '/quanlysieuthi/controller/DiemDanhController.php']
+    'attendance' => ['Điểm danh', '/quanlysieuthi/controller/DiemDanhController.php'],
+    'audit' => ['Nhật ký', '/quanlysieuthi/controller/admin/ThongKeController.php?hanh_dong=nhat_ky']
 ];
 $thoatDuLieuBoCucQuanTri = static function ($giaTri) {
     return htmlspecialchars((string) $giaTri, ENT_QUOTES, 'UTF-8');

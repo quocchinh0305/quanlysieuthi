@@ -13,8 +13,30 @@ class KhoHangModel {
         return $stmt->get_result()->fetch_assoc();
     }
 
-    public function getDanhSachKho() {
-        return $this->conn->query("
+    public function getDanhSachKho($tuKhoa = '', $boLoc = 'tat_ca') {
+        $dieuKien = '';
+        $thamSo = [];
+        $kieu = '';
+
+        if ($tuKhoa !== '') {
+            $dieuKien .= " AND (sp.tensp LIKE ? OR k.ma_lo LIKE ?)";
+            $tuKhoaTim = '%' . $tuKhoa . '%';
+            $thamSo[] = $tuKhoaTim;
+            $thamSo[] = $tuKhoaTim;
+            $kieu .= 'ss';
+        }
+
+        if ($boLoc === 'sap_het_han') {
+            $dieuKien .= " AND k.hsd >= CURDATE() AND k.hsd <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)";
+        } elseif ($boLoc === 'het_han') {
+            $dieuKien .= " AND k.hsd < CURDATE()";
+        } elseif ($boLoc === 'can_nhap') {
+            $dieuKien .= " AND k.sl_kho <= 10";
+        } elseif ($boLoc === 'het_quay') {
+            $dieuKien .= " AND k.sl_quay <= 0";
+        }
+
+        $sql = "
             SELECT k.*, sp.tensp, sp.donvi, ncc.tennhacungcap,
                    ctpn.soluongnhap
             FROM kho_hang k 
@@ -25,9 +47,32 @@ class KhoHangModel {
                 FROM chitietphieunhap
                 GROUP BY id_phieu, id_sp
             ) ctpn ON ctpn.id_phieu = k.id_phieunhap AND ctpn.id_sp = k.id_sp
-            WHERE k.sl_kho > 0 OR k.sl_quay > 0 
+            WHERE (k.sl_kho > 0 OR k.sl_quay > 0)
+            $dieuKien
             ORDER BY k.hsd ASC
-        ");
+        ";
+
+        if ($thamSo === []) {
+            return $this->conn->query($sql);
+        }
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param($kieu, ...$thamSo);
+        $stmt->execute();
+        return $stmt->get_result();
+    }
+
+    public function layTongQuanCanhBaoKho() {
+        return $this->conn->query("
+            SELECT
+                COUNT(*) AS tong_lo,
+                SUM(CASE WHEN sl_kho <= 10 THEN 1 ELSE 0 END) AS lo_sap_het,
+                SUM(CASE WHEN hsd >= CURDATE() AND hsd <= DATE_ADD(CURDATE(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS lo_sap_het_han,
+                SUM(CASE WHEN hsd < CURDATE() THEN 1 ELSE 0 END) AS lo_da_het_han,
+                SUM(CASE WHEN sl_quay <= 0 AND sl_kho > 0 THEN 1 ELSE 0 END) AS lo_hay_ban
+            FROM kho_hang
+            WHERE sl_kho > 0 OR sl_quay > 0
+        ")->fetch_assoc();
     }
 
     public function getDanhSachNhaCungCap() {
@@ -40,6 +85,50 @@ class KhoHangModel {
 
     public function getDanhSachLoCoTheXuat() {
         return $this->conn->query("SELECT k.*, sp.tensp FROM kho_hang k JOIN sanpham sp ON k.id_sp = sp.id WHERE k.sl_kho > 0 ORDER BY k.hsd ASC");
+    }
+
+    public function getDanhSachLoTheoLoaiXuat($loaiXuat) {
+        if ($loaiXuat === 'xuat_huy_hsd') {
+            $sql = "
+                SELECT k.*, sp.tensp,
+                       CASE
+                           WHEN k.hsd < CURDATE() THEN 'Đã hết hạn'
+                           WHEN k.hsd <= DATE_ADD(CURDATE(), INTERVAL 7 DAY) THEN 'Sắp hết hạn'
+                           ELSE 'Còn hạn'
+                       END AS tinh_trang_hsd
+                FROM kho_hang k
+                JOIN sanpham sp ON sp.id = k.id_sp
+                WHERE k.sl_kho > 0
+                  AND k.hsd <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+                ORDER BY k.hsd ASC
+            ";
+            return $this->conn->query($sql);
+        }
+
+        if ($loaiXuat === 'tra_nha_cung_cap') {
+            return $this->conn->query("
+                SELECT k.*, sp.tensp,
+                       'Còn tồn kho' AS tinh_trang_hsd
+                FROM kho_hang k
+                JOIN sanpham sp ON sp.id = k.id_sp
+                WHERE k.sl_kho > 0
+                ORDER BY k.hsd ASC
+            ");
+        }
+
+        return $this->conn->query("
+            SELECT k.*, sp.tensp,
+                   CASE
+                       WHEN k.hsd < CURDATE() THEN 'Đã hết hạn'
+                       WHEN k.hsd <= DATE_ADD(CURDATE(), INTERVAL 7 DAY) THEN 'Sắp hết hạn'
+                       ELSE 'Còn hạn'
+                   END AS tinh_trang_hsd
+            FROM kho_hang k
+            JOIN sanpham sp ON sp.id = k.id_sp
+            WHERE k.sl_kho > 0
+              AND k.hsd > DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+            ORDER BY k.hsd ASC
+        ");
     }
 
     public function getLichSuNhapKho() {
@@ -105,7 +194,7 @@ class KhoHangModel {
     }
 
     public function getSoLuongTonLo($idLo) {
-        $stmt = $this->conn->prepare("SELECT sl_kho FROM kho_hang WHERE id = ?");
+        $stmt = $this->conn->prepare("SELECT sl_kho, hsd FROM kho_hang WHERE id = ? FOR UPDATE");
         $stmt->bind_param("i", $idLo);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
