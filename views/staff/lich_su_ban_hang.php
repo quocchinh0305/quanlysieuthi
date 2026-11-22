@@ -30,7 +30,7 @@ $la_admin = ($_SESSION['user_role'] ?? '') === 'admin';
     <div class="pos-page-heading">
         <div>
             <div class="market-eyebrow">Báo cáo trong ngày</div>
-            <h1 class="market-section-title">Lịch sử bán hàng<?= $la_admin && isset($_GET['ngay']) ? ' ngày ' . htmlspecialchars(date('d/m/Y', strtotime($ngayBaoCao)), ENT_QUOTES, 'UTF-8') : ''; ?></h1>
+            <h1 class="market-section-title">Lịch sử bán hàng<?= isset($_GET['ngay']) ? ' ngày ' . htmlspecialchars(date('d/m/Y', strtotime($ngayBaoCao)), ENT_QUOTES, 'UTF-8') : ''; ?></h1>
         </div>
     </div>
     <p class="pos-history-intro">
@@ -48,9 +48,18 @@ $la_admin = ($_SESSION['user_role'] ?? '') === 'admin';
         <p class="pos-history-intro" role="alert"><?= htmlspecialchars($loi, ENT_QUOTES, 'UTF-8'); ?></p>
     <?php endif; ?>
 
+    <form class="pos-scan-form mb-3" action="/quanlysieuthi/controller/staff/BanHangController.php" method="GET">
+        <input type="hidden" name="hanh_dong" value="lich_su">
+        <label for="pos-ngay-lich-su">Ngày bán hàng</label>
+        <div class="pos-scan-controls">
+            <input id="pos-ngay-lich-su" type="date" name="ngay" value="<?= htmlspecialchars($ngayBaoCao, ENT_QUOTES, 'UTF-8'); ?>" required>
+            <button class="pos-button pos-button-primary" type="submit">Xem lịch sử</button>
+        </div>
+    </form>
+
     <section class="pos-stat-grid">
         <div class="pos-stat-card">
-            <span>Doanh thu hôm nay</span>
+            <span>Doanh thu trong ngày</span>
             <strong><?= number_format((float) ($thong_ke['tong_doanh_thu'] ?? 0), 0, ',', '.'); ?>đ</strong>
         </div>
         <div class="pos-stat-card">
@@ -58,7 +67,7 @@ $la_admin = ($_SESSION['user_role'] ?? '') === 'admin';
             <strong><?= number_format((int) ($thong_ke['so_don'] ?? 0), 0, ',', '.'); ?></strong>
         </div>
         <div class="pos-stat-card">
-            <span>Khách hàng hôm nay</span>
+            <span>Khách hàng trong ngày</span>
             <strong><?= number_format((int) ($thong_ke['so_khach_hang'] ?? 0), 0, ',', '.'); ?></strong>
         </div>
     </section>

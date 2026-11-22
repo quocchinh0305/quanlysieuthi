@@ -69,11 +69,21 @@ class QuanLyDonHangModel {
         return $stmt->get_result()->fetch_assoc();
     }
 
-    public function getNhanVienIdTheoTaiKhoan($idTaiKhoan) {
-        $stmt = $this->conn->prepare("SELECT id FROM nhanvien WHERE id_taikhoan = ?");
-        $stmt->bind_param("s", $idTaiKhoan);
+    public function timThuNganDuyetDon($idTaiKhoan = null) {
+        $stmt = $this->conn->prepare("
+            SELECT nv.id
+            FROM nhanvien nv
+            INNER JOIN nguoidung nd ON nd.id = nv.id_taikhoan
+            WHERE nd.role = 'staff' AND nd.trangthai = 'hoatdong'
+              AND nv.trangthai = 'danglam' AND (? IS NULL OR nd.id = ?)
+            ORDER BY nv.id
+            LIMIT 1
+        ");
+        $stmt->bind_param("ss", $idTaiKhoan, $idTaiKhoan);
         $stmt->execute();
-        return $stmt->get_result();
+        $thuNgan = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $thuNgan;
     }
 
     public function getSanPhamTrongDonHang($idDonHang) {
@@ -262,9 +272,16 @@ class QuanLyDonHangModel {
     }
 
     public function capNhatTrangThaiThanhToan($idDonHang, $trangThaiThanhToan) {
-        $stmt = $this->conn->prepare("UPDATE donhang SET trangthai_thanhtoan = ? WHERE id = ? AND loai_don = 'online' AND trangthai_donhang != 'dahuy'");
-        $stmt->bind_param("ss", $trangThaiThanhToan, $idDonHang);
+        $stmt = $this->conn->prepare("
+            UPDATE donhang SET trangthai_thanhtoan = ?
+            WHERE id = ? AND loai_don = 'online'
+              AND trangthai_donhang != 'dahuy' AND trangthai_thanhtoan <> ?
+        ");
+        $stmt->bind_param("sss", $trangThaiThanhToan, $idDonHang, $trangThaiThanhToan);
         $stmt->execute();
+        $daThayDoi = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $daThayDoi;
     }
 }
 ?>

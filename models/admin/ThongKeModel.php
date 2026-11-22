@@ -61,6 +61,24 @@ class ThongKeModel {
         ")->fetch_assoc();
     }
 
+    public function layDoanhThuTheoThang($soThang = 12) {
+        $soThang = max(1, min(24, (int) $soThang));
+        $cauLenh = $this->ketNoiCSDL->prepare("
+            SELECT DATE_FORMAT(COALESCE(thoigian_xacnhan, created_at), '%Y-%m') AS thang,
+                   SUM(thucthu) AS doanhthu,
+                   COUNT(id) AS sodon
+            FROM donhang
+            WHERE trangthai_thanhtoan = 'dathanhtoan'
+              AND trangthai_donhang <> 'dahuy'
+              AND COALESCE(thoigian_xacnhan, created_at) >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL ? MONTH), '%Y-%m-01')
+            GROUP BY DATE_FORMAT(COALESCE(thoigian_xacnhan, created_at), '%Y-%m')
+            ORDER BY thang ASC
+        ");
+        $cauLenh->bind_param('i', $soThang);
+        $cauLenh->execute();
+        return $cauLenh->get_result();
+    }
+
     public function layNhatKyThaoTac($gioiHan = 200) {
         $gioiHan = max(1, min(500, (int) $gioiHan));
         $ketQua = $this->ketNoiCSDL->query("

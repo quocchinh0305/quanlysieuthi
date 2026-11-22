@@ -15,6 +15,8 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
+require_once __DIR__ . "/../../models/DiemTichLuyModel.php";
+
 class QuanLyDonHangController {
     private $conn;
     private $donHangModel;
@@ -70,16 +72,14 @@ class QuanLyDonHangController {
         }
         $this->validateCsrfToken();
 
-        $current_user_id = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : '';
-
-        $res_nv = $this->donHangModel->getNhanVienIdTheoTaiKhoan($current_user_id);
-
-        if ($res_nv->num_rows > 0) {
-            $row_nv = $res_nv->fetch_assoc();
-            $id_nhan_vien = $row_nv['id']; 
-        } else {
-            $id_nhan_vien = 'NV01'; 
+        $taiKhoanThuNgan = $_SESSION['user_role'] === 'admin' ? null : $_SESSION['user_id'];
+        $thuNgan = $this->donHangModel->timThuNganDuyetDon($taiKhoanThuNgan);
+        if (!$thuNgan) {
+            $_SESSION['order_error'] = 'Không tìm thấy thu ngân đang hoạt động để phụ trách đơn.';
+            header("Location: QuanLyDonHangController.php");
+            exit();
         }
+        $id_nhan_vien = $thuNgan['id'];
 
         $this->conn->begin_transaction();
 
@@ -194,7 +194,18 @@ class QuanLyDonHangController {
             exit('Thông tin trạng thái thanh toán không hợp lệ.');
         }
 
-        $this->donHangModel->capNhatTrangThaiThanhToan($id, $trangThai);
+        $this->conn->begin_transaction();
+        try {
+            $daThayDoi = $this->donHangModel->capNhatTrangThaiThanhToan($id, $trangThai);
+            if ($daThayDoi && $trangThai === 'dathanhtoan') {
+                (new DiemTichLuyModel($this->conn))->congDiemChoDonHoanTat($id);
+            }
+            $this->conn->commit();
+        } catch (Throwable $loi) {
+            $this->conn->rollback();
+            error_log($loi->getMessage());
+            $_SESSION['order_error'] = 'Không thể cập nhật trạng thái thanh toán. Vui lòng thử lại.';
+        }
         header("Location: QuanLyDonHangController.php");
         exit();
     }
@@ -217,10 +228,23 @@ class QuanLyDonHangController {
             exit('Thông tin trạng thái đơn hàng không hợp lệ.');
         }
 
-        if ($this->donHangModel->capNhatTrangThaiDonHang($id, $trangThai)) {
-            $_SESSION['order_notice'] = 'Đã cập nhật đơn hàng sang trạng thái ' . $labels[$trangThai] . '.';
-        } else {
-            $_SESSION['order_error'] = 'Không thể cập nhật đơn hàng. Vui lòng tải lại trang để kiểm tra trạng thái hiện tại.';
+        $this->conn->begin_transaction();
+        try {
+            $daThayDoi = $this->donHangModel->capNhatTrangThaiDonHang($id, $trangThai);
+            if ($daThayDoi && $trangThai === 'dagiao') {
+                (new DiemTichLuyModel($this->conn))->congDiemChoDonHoanTat($id);
+            }
+            $this->conn->commit();
+
+            if ($daThayDoi) {
+                $_SESSION['order_notice'] = 'Đã cập nhật đơn hàng sang trạng thái ' . $labels[$trangThai] . '.';
+            } else {
+                $_SESSION['order_error'] = 'Không thể cập nhật đơn hàng. Vui lòng tải lại trang để kiểm tra trạng thái hiện tại.';
+            }
+        } catch (Throwable $loi) {
+            $this->conn->rollback();
+            error_log($loi->getMessage());
+            $_SESSION['order_error'] = 'Không thể cập nhật đơn hàng. Vui lòng thử lại.';
         }
         header("Location: QuanLyDonHangController.php");
         exit();

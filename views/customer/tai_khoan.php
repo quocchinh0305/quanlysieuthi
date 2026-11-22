@@ -82,6 +82,11 @@ if (session_status() === PHP_SESSION_NONE) {
                             <strong><?= htmlspecialchars($khachhang['hangthanhvien'] ?? 'Thường', ENT_QUOTES, 'UTF-8'); ?></strong>
                         </div>
 
+                        <div class="account-member">
+                            <span>Điểm tích lũy</span>
+                            <strong><?= number_format((int) ($khachhang['diemtichluy'] ?? 0), 0, ',', '.'); ?> điểm</strong>
+                        </div>
+
                         <button class="account-button" type="submit">Lưu thay đổi</button>
                     </form>
                 </section>

@@ -2,11 +2,13 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../config/admin_auth.php';
 require_once __DIR__ . '/../../models/admin/KhachHangModel.php';
+require_once __DIR__ . '/../../models/admin/KhuyenMaiModel.php';
 
 kiemTraQuyenQuanTri();
 
 class KhachHangController {
     private $moHinh;
+    private $cauHinhThanhVien;
     private $maCSRF;
     private $hanhDong;
     private $maKhachHang;
@@ -16,6 +18,7 @@ class KhachHangController {
 
     public function __construct($ketNoi) {
         $this->moHinh = new KhachHangModel($ketNoi);
+        $this->cauHinhThanhVien = (new KhuyenMaiModel($ketNoi))->layCauHinhThanhVien()->fetch_all(MYSQLI_ASSOC);
         $this->maCSRF = layMaCSRFQuanTri();
         $this->hanhDong = $_GET['hanh_dong'] ?? 'danh_sach';
         $this->maKhachHang = trim($_GET['id'] ?? '');
@@ -97,7 +100,7 @@ class KhachHangController {
             || !preg_match('/^\+?[0-9]{9,15}$/', $this->khachHang['sodienthoai'])
             || !$gioiTinhHopLe || !$hangHopLe
             || !preg_match('/^\d+$/', $this->khachHang['diemtichluy'])
-            || (int) $this->khachHang['diemtichluy'] < 0
+            || (int) $this->khachHang['diemtichluy'] > 2147483647
             || ($this->khachHang['ngaysinh'] !== '' && !$this->ngayHopLe($this->khachHang['ngaysinh']))
             || (!$dangChinhSua && strlen($this->khachHang['matkhau']) < 8)
             || ($this->khachHang['matkhau'] !== '' && strlen($this->khachHang['matkhau']) < 8)
@@ -116,7 +119,7 @@ class KhachHangController {
             return;
         }
 
-        $this->khachHang['diemtichluy'] = (int) $this->khachHang['diemtichluy'];
+        $this->dongBoDiemVaHang($_POST['cap_nhat_theo'] ?? '', $khachHangHienTai);
         if ($dangChinhSua) {
             $this->moHinh->capNhat($this->maKhachHang, $this->khachHang);
             header('Location: KhachHangController.php?msg=da_cap_nhat');
@@ -125,6 +128,31 @@ class KhachHangController {
             header('Location: KhachHangController.php?msg=da_tao');
         }
         exit();
+    }
+
+    private function dongBoDiemVaHang($capNhatTheo, $khachHangHienTai) {
+        $diem = (int) $this->khachHang['diemtichluy'];
+        $hang = $this->khachHang['hangthanhvien'];
+        $diemCu = (int) ($khachHangHienTai['diemtichluy'] ?? 0);
+        $hangCu = $khachHangHienTai['hangthanhvien'] ?? 'Dong';
+        $nguongTheoHang = array_column($this->cauHinhThanhVien, 'diem_nang_hang', 'hangthanhvien');
+
+        // Nếu không có JavaScript, ưu tiên điểm khi cả hai trường cùng đổi.
+        $chonHang = $capNhatTheo === 'hang'
+            || ($capNhatTheo !== 'diem' && $hang !== $hangCu && $diem === $diemCu);
+        if ($chonHang && isset($nguongTheoHang[$hang])) {
+            $diem = (int) $nguongTheoHang[$hang];
+        } elseif ($capNhatTheo === 'diem' || $diem !== $diemCu || $hang !== $hangCu) {
+            $hang = 'Dong';
+            foreach ($nguongTheoHang as $hangDuDieuKien => $nguong) {
+                if ($diem >= (int) $nguong) {
+                    $hang = $hangDuDieuKien;
+                }
+            }
+        }
+
+        $this->khachHang['diemtichluy'] = $diem;
+        $this->khachHang['hangthanhvien'] = $hang;
     }
 
     private function ngayHopLe($ngay) {
@@ -146,6 +174,7 @@ class KhachHangController {
         $maCSRF = $this->maCSRF;
         $maKhachHang = $this->maKhachHang;
         $khachHang = $this->khachHang;
+        $nguongTheoHang = array_column($this->cauHinhThanhVien, 'diem_nang_hang', 'hangthanhvien');
         $thongBao = $this->thongBao;
         $loi = $this->loi;
         $tuKhoa = trim($_GET['q'] ?? '');

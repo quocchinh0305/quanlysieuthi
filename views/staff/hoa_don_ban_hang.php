@@ -82,7 +82,7 @@ $trangThaiDonHang = [
         <p class="invoice-thanks">Cảm ơn quý khách và hẹn gặp lại!</p>
         <div class="invoice-actions">
             <button type="button" onclick="window.print()">In hóa đơn</button>
-            <a href="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=lich_su<?= $laAdmin ? '&amp;ngay=' . urlencode($ngayLichSu) : ''; ?>">Quay lại lịch sử bán hàng</a>
+            <a href="/quanlysieuthi/controller/staff/BanHangController.php?hanh_dong=lich_su&amp;ngay=<?= urlencode($ngayLichSu); ?>">Quay lại lịch sử bán hàng</a>
         </div>
     </main>
 </body>

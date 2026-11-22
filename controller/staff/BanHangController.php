@@ -6,15 +6,24 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../config/admin_auth.php";
 require_once __DIR__ . "/../../models/staff/BanHangModel.php";
+require_once __DIR__ . "/../../models/DiemTichLuyModel.php";
+require_once __DIR__ . "/../../models/KhuyenMaiThanhToanModel.php";
+require_once __DIR__ . "/../../models/staff/LichSuBanHangModel.php";
 require_once __DIR__ . "/../../config/product_images.php";
 
 class BanHangController {
+    private const SO_KHACH_VANG_LAI = '0933999888';
+
     private $conn;
     private $banHangModel;
+    private $khuyenMaiModel;
+    private $lichSuBanHangModel;
 
     public function __construct($db) {
         $this->conn = $db;
         $this->banHangModel = new BanHangModel($db);
+        $this->khuyenMaiModel = new KhuyenMaiThanhToanModel($db);
+        $this->lichSuBanHangModel = new LichSuBanHangModel($db);
 
         if (empty($_SESSION['user_id']) || !in_array($_SESSION['user_role'] ?? '', ['admin', 'staff'], true)) {
             http_response_code(403);
@@ -34,6 +43,13 @@ class BanHangController {
                 break;
             case 'xoa_san_pham_gio_hang':
                 $this->xoaSanPhamKhoiGioHang();
+                break;
+            case 'kiem_tra_khach':
+                if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                    http_response_code(405);
+                    exit();
+                }
+                $this->trangChu(true);
                 break;
             case 'thanhtoan':
                 $this->thanhToan();
@@ -61,18 +77,40 @@ class BanHangController {
         }
     }
 
-    public function trangChu() {
+    public function trangChu($traCuuKhach = false, $loiThanhToan = '') {
         $tu_khoa_pos = trim($_GET['tu_khoa'] ?? '');
         $ket_qua = $this->banHangModel->getDanhSachSanPham($tu_khoa_pos);
         $gio_hang_pos = isset($_SESSION['gio_hang_pos']) ? $_SESSION['gio_hang_pos'] : [];
         
+        $soDienThoai = $this->docTruongThanhToan('sdt_khach', self::SO_KHACH_VANG_LAI);
+        $tenKhach = $this->docTruongThanhToan('ten_khach', 'Khách vãng lai');
+        $maGiamGia = strtoupper($this->docTruongThanhToan('ma_giam_gia'));
+        $tienDaNhap = $this->docTruongThanhToan('tien_khach_tra', '0');
+        $phuongThuc = $this->docTruongThanhToan('phuong_thuc_thanh_toan', 'tienmat');
+        $khachHang = null;
+        $phieuKhaDung = [];
+        $giamTuDong = [];
+        if ($traCuuKhach && $soDienThoai !== '' && $soDienThoai !== self::SO_KHACH_VANG_LAI) {
+            $khachHang = $this->banHangModel->getKhachHangIdTheoSoDienThoai($soDienThoai);
+            if ($khachHang) {
+                $tenKhach = $khachHang['hoten'];
+                $tamTinh = $this->tinhTamTinh($gio_hang_pos);
+                $giamTuDong = $this->tinhGiamTuDong($khachHang['id'], $tamTinh);
+                foreach ($this->khuyenMaiModel->layDanhSachPhieuKhaDung($khachHang['id']) as $phieu) {
+                    if ($gio_hang_pos && $tamTinh >= (float) $phieu['dontoithieu']) {
+                        $phieuKhaDung[] = $phieu;
+                    }
+                }
+            }
+        }
+
         require_once __DIR__ . "/../../views/staff/ban_hang.php";
     }
 
     public function lichSuBanHang() {
         $laAdmin = ($_SESSION['user_role'] ?? '') === 'admin';
         $ngayBaoCao = date('Y-m-d');
-        if ($laAdmin && isset($_GET['ngay'])) {
+        if (isset($_GET['ngay'])) {
             if (!is_string($_GET['ngay'])) {
                 http_response_code(400);
                 exit('Ngày lịch sử bán hàng không hợp lệ.');
@@ -98,16 +136,16 @@ class BanHangController {
         }
 
         $idNhanVien = $nhanVien['id'] ?? null;
-        $thong_ke = $this->banHangModel->getThongKeBanHangHomNay($idNhanVien, $laAdmin ? $ngayBaoCao : null);
-        $lich_su_ban_hang = $this->banHangModel->getLichSuBanHang($idNhanVien, $laAdmin ? $ngayBaoCao : null);
-        $chiTietLichSu = $this->banHangModel->getChiTietLichSuBanHang($idNhanVien, $laAdmin ? $ngayBaoCao : null);
+        $thong_ke = $this->lichSuBanHangModel->getThongKeBanHangHomNay($idNhanVien, $ngayBaoCao);
+        $lich_su_ban_hang = $this->lichSuBanHangModel->getLichSuBanHang($idNhanVien, $ngayBaoCao);
+        $chiTietLichSu = $this->lichSuBanHangModel->getChiTietLichSuBanHang($idNhanVien, $ngayBaoCao);
         $chi_tiet_theo_don = [];
         while ($chiTiet = $chiTietLichSu->fetch_assoc()) {
             $chi_tiet_theo_don[$chiTiet['id_donhang']][] = $chiTiet;
         }
         $danhSachNhanVien = [];
         if ($laAdmin) {
-            $ketQuaNhanVien = $this->banHangModel->getDanhSachNhanVienBanHang();
+            $ketQuaNhanVien = $this->lichSuBanHangModel->getDanhSachNhanVienBanHang();
             while ($nhanVien = $ketQuaNhanVien->fetch_assoc()) {
                 $danhSachNhanVien[] = $nhanVien;
             }
@@ -135,13 +173,13 @@ class BanHangController {
             exit('Không tìm thấy thông tin nhân viên cho tài khoản này.');
         }
 
-        $hoaDon = $this->banHangModel->getHoaDonBanHang($idDonHang, $nhanVien['id'] ?? null);
+        $hoaDon = $this->lichSuBanHangModel->getHoaDonBanHang($idDonHang, $nhanVien['id'] ?? null);
         if (!$hoaDon) {
             http_response_code(404);
             exit('Không tìm thấy hóa đơn hoặc bạn không có quyền xem hóa đơn này.');
         }
 
-        $chiTietHoaDon = $this->banHangModel->getChiTietHoaDonBanHang($idDonHang);
+        $chiTietHoaDon = $this->lichSuBanHangModel->getChiTietHoaDonBanHang($idDonHang);
         $ngayLichSu = date('Y-m-d', strtotime($hoaDon['thoigian_ban']));
         require_once __DIR__ . "/../../views/staff/hoa_don_ban_hang.php";
     }
@@ -157,7 +195,7 @@ class BanHangController {
         $idDonHang = trim($_POST['id_don_hang'] ?? '');
         $idNhanVien = trim($_POST['id_nhanvien'] ?? '');
         $daChuyen = $idDonHang !== '' && $idNhanVien !== ''
-            && $this->banHangModel->ganDonChoNhanVien($idDonHang, $idNhanVien);
+            && $this->lichSuBanHangModel->ganDonChoNhanVien($idDonHang, $idNhanVien);
         header('Location: BanHangController.php?hanh_dong=lich_su&msg=' . ($daChuyen ? 'da_chuyen' : 'khong_the_chuyen'));
         exit();
     }
@@ -253,140 +291,164 @@ class BanHangController {
         exit();
     }
 
-   public function thanhToan() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $sdt_khach = trim($_POST['sdt_khach']);
-            $ten_khach = trim($_POST['ten_khach']);
-            $phuong_thuc = $_POST['phuong_thuc_thanh_toan'];
-            $tienKhachTra = filter_var($_POST['tien_khach_tra'] ?? '', FILTER_VALIDATE_FLOAT);
+    private function docTruongThanhToan($ten, $macDinh = '') {
+        $giaTri = $_POST[$ten] ?? $macDinh;
+        return is_string($giaTri) ? trim($giaTri) : $macDinh;
+    }
 
-            $current_user_id = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : '';
-            $row_nv = $this->banHangModel->getNhanVienIdTheoTaiKhoan($current_user_id);
-            if ($row_nv) {
-                $id_nhanvien = $row_nv['id'];
+    private function tinhTamTinh($gioHang) {
+        $tamTinh = 0;
+        foreach ($gioHang as $item) {
+            $tamTinh += $item['gia_sp'] * $item['so_luong'];
+        }
+        return $tamTinh;
+    }
+
+    private function tinhGiamTuDong($idKhachHang, $tamTinh) {
+        if ($tamTinh <= 0) {
+            return [];
+        }
+
+        $uuDai = $this->khuyenMaiModel->tinhGiamTuDong($idKhachHang, $tamTinh);
+        $chuongTrinh = $uuDai['chuong_trinh'];
+        $giam = [];
+        $giamHang = min($tamTinh, $uuDai['giam_hang']);
+        if ($giamHang > 0) {
+            $giam['Giảm theo hạng thành viên'] = $giamHang;
+        }
+        $giamChuongTrinh = min($tamTinh - $giamHang, $uuDai['giam_chuong_trinh']);
+        if ($giamChuongTrinh > 0) {
+            $giam['Chương trình ' . $chuongTrinh['tenchuongtrinh']] = $giamChuongTrinh;
+        }
+        return $giam;
+    }
+
+    private function kiemTraGioHangDangBan($gioHang) {
+        foreach (array_keys($gioHang) as $id_sp) {
+            if (!$this->banHangModel->kiemTraSanPhamDangBan($id_sp)) {
+                throw new DomainException('Một sản phẩm trong giỏ đã ngừng bán. Vui lòng xóa sản phẩm đó rồi thử lại.');
+            }
+        }
+    }
+
+    private function tinhGiamTheoPhieu($maGiamGia, $idKhachHang, $tamTinh, $tongGiamTuDong) {
+        if ($maGiamGia === '') {
+            return [null, 0];
+        }
+
+        if ($idKhachHang === null) {
+            throw new DomainException('Cần nhập đúng số điện thoại khách hàng đã đăng ký để dùng mã giảm giá.');
+        }
+        $ketQuaPhieu = $this->khuyenMaiModel->kiemTraPhieuHopLe($maGiamGia, $idKhachHang, $tamTinh);
+        if (!$ketQuaPhieu['hop_le']) {
+            throw new DomainException($ketQuaPhieu['thong_bao']);
+        }
+        return [$ketQuaPhieu['phieu'], min($tamTinh - $tongGiamTuDong, $ketQuaPhieu['tien_giam'])];
+    }
+
+    private function luuSanPhamVaTruTonQuay($idDonHang, $gioHang) {
+        foreach ($gioHang as $id_sp => $item) {
+            $so_luong = $item['so_luong'];
+            $gia = $item['gia_sp'];
+
+            $this->banHangModel->themSanPhamDonHang($idDonHang, $id_sp, $so_luong, $gia);
+            $this->banHangModel->truTonQuay($so_luong, $id_sp);
+        }
+    }
+
+    public function thanhToan() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        $sdt_khach = $this->docTruongThanhToan('sdt_khach');
+        $ten_khach = $this->docTruongThanhToan('ten_khach');
+        $phuong_thuc = $this->docTruongThanhToan('phuong_thuc_thanh_toan');
+        $maGiamGia = strtoupper($this->docTruongThanhToan('ma_giam_gia'));
+        if ($sdt_khach === '' || $ten_khach === '' || !in_array($phuong_thuc, ['tienmat', 'chuyenkhoan', 'the'], true)) {
+            $this->trangChu(true, 'Vui lòng nhập đủ thông tin thanh toán.');
+            return;
+        }
+        $tienKhachTra = filter_var($_POST['tien_khach_tra'] ?? '', FILTER_VALIDATE_FLOAT);
+
+        $current_user_id = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : '';
+        $row_nv = $this->banHangModel->getNhanVienIdTheoTaiKhoan($current_user_id);
+        if ($row_nv) {
+            $id_nhanvien = $row_nv['id'];
+        } else {
+            $id_nhanvien = 'NV01'; 
+        }
+
+        $gio_hang_pos = isset($_SESSION['gio_hang_pos']) ? $_SESSION['gio_hang_pos'] : [];
+        if (empty($gio_hang_pos)) {
+            header("Location: BanHangController.php");
+            exit();
+        }
+
+        $tong_tien = $this->tinhTamTinh($gio_hang_pos);
+        $giamTuDong = [];
+
+        $this->conn->begin_transaction();
+
+        try {
+            $this->kiemTraGioHangDangBan($gio_hang_pos);
+
+            $row_kh = $this->banHangModel->getKhachHangIdTheoSoDienThoai($sdt_khach);
+            $khachDuocGiam = $row_kh && $sdt_khach !== self::SO_KHACH_VANG_LAI;
+            if ($khachDuocGiam) {
+                $giamTuDong = $this->tinhGiamTuDong($row_kh['id'], $tong_tien);
+            }
+            $tongGiamTuDong = array_sum($giamTuDong);
+            $idKhachDungPhieu = $khachDuocGiam ? $row_kh['id'] : null;
+            [$phieuApDung, $tienGiamPhieu] = $this->tinhGiamTheoPhieu(
+                $maGiamGia, $idKhachDungPhieu, $tong_tien, $tongGiamTuDong
+            );
+
+            $tienGiam = $tongGiamTuDong + $tienGiamPhieu;
+            $thucThu = $tong_tien - $tienGiam;
+            if ($phuong_thuc === 'tienmat' && ($tienKhachTra === false || $tienKhachTra < $thucThu)) {
+                throw new DomainException('Tiền khách đưa không đủ để thanh toán.');
+            }
+            $tienThua = $phuong_thuc === 'tienmat' ? (float) $tienKhachTra - $thucThu : 0;
+
+            if ($row_kh) {
+                $id_khach_hang = $row_kh['id'];
+                if ($sdt_khach !== self::SO_KHACH_VANG_LAI) {
+                    $ten_khach = $row_kh['hoten'];
+                }
             } else {
-                $id_nhanvien = 'NV01'; 
+                $id_khach_hang = 'KH' . rand(100, 999);
+                $this->banHangModel->themKhachHang($id_khach_hang, $ten_khach, $sdt_khach);
             }
 
-            $gio_hang_pos = isset($_SESSION['gio_hang_pos']) ? $_SESSION['gio_hang_pos'] : [];
-            if (empty($gio_hang_pos)) {
-                header("Location: BanHangController.php");
-                exit();
+            $id_don_hang = 'DH' . rand(1000, 9999);
+            $loai_don = 'tai_quay';
+            $trang_thai_don = 'dagiao';
+            $trang_thai_tt = 'dathanhtoan';
+
+            $do_admin_tao = ($_SESSION['user_role'] ?? '') === 'admin';
+            $this->banHangModel->taoDonHang($id_don_hang, $id_khach_hang, $id_nhanvien, $loai_don, $trang_thai_don, $ten_khach, $sdt_khach, $tong_tien, $phuong_thuc, $trang_thai_tt, $do_admin_tao, $tienGiam);
+            if ($phieuApDung && $tienGiamPhieu > 0) {
+                $this->khuyenMaiModel->apDungPhieuGiamGia($phieuApDung['id'], $id_khach_hang, $id_don_hang, $tienGiamPhieu);
             }
 
-            $tong_tien = 0;
-            foreach ($gio_hang_pos as $item) {
-                $tong_tien += $item['gia_sp'] * $item['so_luong'];
-            }
-            if ($phuong_thuc === 'tienmat') {
-                if ($tienKhachTra === false || $tienKhachTra < $tong_tien) {
-                    $_SESSION['error'] = 'Tiền khách đưa không đủ để thanh toán.';
-                    header("Location: BanHangController.php");
-                    exit();
-                }
-            }
-            $tienThua = $phuong_thuc === 'tienmat'
-                ? max(0, (float) $tienKhachTra - $tong_tien)
+            $this->luuSanPhamVaTruTonQuay($id_don_hang, $gio_hang_pos);
+
+            $diemDaCong = $khachDuocGiam
+                ? (new DiemTichLuyModel($this->conn))->congDiemChoDonHoanTat($id_don_hang)
                 : 0;
+            $this->conn->commit();
+            unset($_SESSION['gio_hang_pos']);
+            require __DIR__ . "/../../views/staff/hoa_don_thanh_toan.php";
+            exit();
 
-            $this->conn->begin_transaction();
-
-            try {
-                foreach ($gio_hang_pos as $id_sp => $item) {
-                    if (!$this->banHangModel->kiemTraSanPhamDangBan($id_sp)) {
-                        throw new RuntimeException('Một sản phẩm trong giỏ đã ngừng bán. Vui lòng xóa sản phẩm đó rồi thử lại.');
-                    }
-                }
-
-                $row_kh = $this->banHangModel->getKhachHangIdTheoSoDienThoai($sdt_khach);
-                if ($row_kh) {
-                    $id_khach_hang = $row_kh['id'];
-                } else {
-                    $id_khach_hang = 'KH' . rand(100, 999);
-                    $this->banHangModel->themKhachHang($id_khach_hang, $ten_khach, $sdt_khach);
-                }
-
-                $id_don_hang = 'DH' . rand(1000, 9999);
-                $loai_don = 'tai_quay';
-                $trang_thai_don = 'dagiao';
-                $trang_thai_tt = 'dathanhtoan';
-
-                $do_admin_tao = ($_SESSION['user_role'] ?? '') === 'admin';
-                $this->banHangModel->taoDonHang($id_don_hang, $id_khach_hang, $id_nhanvien, $loai_don, $trang_thai_don, $ten_khach, $sdt_khach, $tong_tien, $phuong_thuc, $trang_thai_tt, $do_admin_tao);
-
-                foreach ($gio_hang_pos as $id_sp => $item) {
-                    $so_luong = $item['so_luong'];
-                    $gia = $item['gia_sp'];
-
-                    $this->banHangModel->themSanPhamDonHang($id_don_hang, $id_sp, $so_luong, $gia);
-                    $this->banHangModel->truTonQuay($so_luong, $id_sp);
-                }
-
-                $this->conn->commit();
-                unset($_SESSION['gio_hang_pos']);
-                ?>
-                <!DOCTYPE html>
-                <html lang="vi">
-                <head>
-                    <meta charset="UTF-8">
-                    <meta name="viewport" content="width=device-width, initial-scale=1">
-                    <title>Hóa Đơn Thanh Toán - Siêu Thị</title>
-                    <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261117" rel="stylesheet">
-                </head>
-                <body class="invoice-page">
-                    <main class="invoice-card">
-                    <h2>SIÊU THỊ MINI</h2>
-                    <p class="invoice-title">Hóa đơn bán lẻ tại quầy</p>
-                    <div class="invoice-details">
-                        <p><b>Mã đơn:</b> <?= $id_don_hang; ?></p>
-                        <p><b>Khách hàng:</b> <?= htmlspecialchars($ten_khach); ?> (<?= $sdt_khach; ?>)</p>
-                        <p><b>Thu ngân:</b> <?= $id_nhanvien; ?></p>
-                        <p><b>Thời gian:</b> <?= date('d/m/Y H:i:s'); ?></p>
-                    </div>
-                    
-                    <table class="invoice-table">
-                        <tr>
-                            <th>Sản phẩm</th>
-                            <th>SL</th>
-                            <th>Đơn giá</th>
-                            <th>Thành tiền</th>
-                        </tr>
-                        <?php foreach ($gio_hang_pos as $item): 
-                            $thanh_tien_sp = $item['gia_sp'] * $item['so_luong'];
-                        ?>
-                            <tr>
-                                <td><?= htmlspecialchars($item['ten_sp']); ?></td>
-                                <td><?= $item['so_luong']; ?></td>
-                                <td><?= number_format($item['gia_sp'], 0, ',', '.'); ?></td>
-                                <td><?= number_format($thanh_tien_sp, 0, ',', '.'); ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </table>
-
-                    <div class="invoice-total">
-                        <p><b>Tổng tiền:</b> <strong><?= number_format($tong_tien, 0, ',', '.'); ?>đ</strong></p>
-                        <p><b>Hình thức:</b> <?= strtoupper($phuong_thuc); ?></p>
-                        <?php if ($phuong_thuc === 'tienmat'): ?>
-                            <p><b>Khách đưa:</b> <?= number_format((float) $tienKhachTra, 0, ',', '.'); ?>đ</p>
-                            <p><b>Tiền thừa:</b> <?= number_format($tienThua, 0, ',', '.'); ?>đ</p>
-                        <?php endif; ?>
-                    </div>
-                    <p class="invoice-thanks">Cảm ơn quý khách và hẹn gặp lại!</p>
-
-                    <div class="invoice-actions">
-                        <button onclick="window.print()">In hóa đơn</button>
-                        <a href="BanHangController.php">&larr; Quay lại bán hàng</a>
-                    </div>
-                    </main>
-                </body>
-                </html>
-                <?php
-                exit();
-
-            } catch (Exception $e) {
-                $this->conn->rollback();
-                echo "Lỗi thanh toán: " . $e->getMessage();
-            }
+        } catch (DomainException $e) {
+            $this->conn->rollback();
+            $this->trangChu(true, $e->getMessage());
+        } catch (Exception $e) {
+            $this->conn->rollback();
+            error_log($e->getMessage());
+            $this->trangChu(true, 'Không thể hoàn tất thanh toán. Vui lòng thử lại.');
         }
     }
 }

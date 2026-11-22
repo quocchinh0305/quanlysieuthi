@@ -45,6 +45,7 @@ class ThongKeController {
         $chiSoVanHanh = $this->moHinhThongKe->layChiSoVanHanh();
         $doanhThuHangNgay = $this->moHinhThongKe->layDoanhThuHangNgay($tuNgay, $denNgay);
         $doanhThuTheoLoaiDon = $this->moHinhThongKe->layDoanhThuTheoLoaiDon($tuNgay, $denNgay);
+        $doanhThuTheoThang = $this->moHinhThongKe->layDoanhThuTheoThang(12);
 
         require_once __DIR__ . '/../../views/admin/thong_ke.php';
     }

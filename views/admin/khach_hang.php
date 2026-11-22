@@ -33,14 +33,15 @@ require __DIR__ . '/partials/header.php';
                         <option value="khac" <?= $khachHang['gioitinh'] === 'khac' ? 'selected' : ''; ?>>Khác</option>
                     </select>
                 </p>
-                <p><label for="diemtichluy">Điểm tích lũy</label><input id="diemtichluy" name="diemtichluy" type="number" min="0" step="1" required value="<?= thoatGiaTriKhachHang($khachHang['diemtichluy']); ?>"></p>
+                <p><label for="diemtichluy">Điểm tích lũy</label><input id="diemtichluy" name="diemtichluy" type="number" min="0" max="2147483647" step="1" required value="<?= thoatGiaTriKhachHang($khachHang['diemtichluy']); ?>"></p>
                 <p>
                     <label for="hangthanhvien">Hạng thành viên</label>
+                    <input id="cap_nhat_theo" name="cap_nhat_theo" type="hidden" value="">
                     <select id="hangthanhvien" name="hangthanhvien" required>
-                        <option value="Dong" <?= $khachHang['hangthanhvien'] === 'Dong' ? 'selected' : ''; ?>>Đồng</option>
-                        <option value="Bac" <?= $khachHang['hangthanhvien'] === 'Bac' ? 'selected' : ''; ?>>Bạc</option>
-                        <option value="Vang" <?= $khachHang['hangthanhvien'] === 'Vang' ? 'selected' : ''; ?>>Vàng</option>
-                        <option value="KimCuong" <?= $khachHang['hangthanhvien'] === 'KimCuong' ? 'selected' : ''; ?>>Kim cương</option>
+                        <option value="Dong" data-nguong="<?= isset($nguongTheoHang['Dong']) ? (int) $nguongTheoHang['Dong'] : ''; ?>" <?= $khachHang['hangthanhvien'] === 'Dong' ? 'selected' : ''; ?>>Đồng</option>
+                        <option value="Bac" data-nguong="<?= isset($nguongTheoHang['Bac']) ? (int) $nguongTheoHang['Bac'] : ''; ?>" <?= $khachHang['hangthanhvien'] === 'Bac' ? 'selected' : ''; ?>>Bạc</option>
+                        <option value="Vang" data-nguong="<?= isset($nguongTheoHang['Vang']) ? (int) $nguongTheoHang['Vang'] : ''; ?>" <?= $khachHang['hangthanhvien'] === 'Vang' ? 'selected' : ''; ?>>Vàng</option>
+                        <option value="KimCuong" data-nguong="<?= isset($nguongTheoHang['KimCuong']) ? (int) $nguongTheoHang['KimCuong'] : ''; ?>" <?= $khachHang['hangthanhvien'] === 'KimCuong' ? 'selected' : ''; ?>>Kim cương</option>
                     </select>
                 </p>
                 <p><label for="diachi">Địa chỉ</label><input id="diachi" name="diachi" value="<?= thoatGiaTriKhachHang($khachHang['diachi']); ?>"></p>
@@ -107,4 +108,32 @@ require __DIR__ . '/partials/header.php';
         </div>
     </section>
 </main>
+<script>
+    const diemTichLuy = document.getElementById('diemtichluy');
+    const hangThanhVien = document.getElementById('hangthanhvien');
+    const capNhatTheo = document.getElementById('cap_nhat_theo');
+
+    diemTichLuy.addEventListener('input', () => {
+        capNhatTheo.value = 'diem';
+        if (diemTichLuy.value === '' || !diemTichLuy.validity.valid) {
+            return;
+        }
+
+        let hangDuDieuKien = 'Dong';
+        for (const hang of hangThanhVien.options) {
+            if (hang.dataset.nguong !== '' && diemTichLuy.valueAsNumber >= Number(hang.dataset.nguong)) {
+                hangDuDieuKien = hang.value;
+            }
+        }
+        hangThanhVien.value = hangDuDieuKien;
+    });
+
+    hangThanhVien.addEventListener('change', () => {
+        const nguong = hangThanhVien.selectedOptions[0].dataset.nguong;
+        if (nguong !== '') {
+            capNhatTheo.value = 'hang';
+            diemTichLuy.value = nguong;
+        }
+    });
+</script>
 <?php require __DIR__ . '/partials/footer.php'; ?>

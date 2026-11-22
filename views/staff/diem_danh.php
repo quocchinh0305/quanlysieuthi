@@ -85,7 +85,6 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                                 <button class="backoffice-button" type="submit">Gửi lý do</button>
                             </form>
                         <?php else: ?>
-                            <!-- Nút check-in ban đầu -->
                             <form action="/quanlysieuthi/controller/DiemDanhController.php?hanh_dong=kiemtra&amp;id=<?= $row['id']; ?>&amp;week=<?= urlencode($ngay_bat_dau); ?>" method="POST" style="margin:0;">
                                 <button class="backoffice-button" type="submit">Check-in ngay</button>
                             </form>

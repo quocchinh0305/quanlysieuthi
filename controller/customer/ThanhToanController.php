@@ -5,14 +5,17 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../models/customer/ThanhToanModel.php";
+require_once __DIR__ . "/../../models/KhuyenMaiThanhToanModel.php";
 
 class ThanhToanController {
     private $ketNoiCSDL;
     private $thanhToanModel;
+    private $khuyenMaiModel;
 
     public function __construct($ketNoiCSDL) {
         $this->ketNoiCSDL = $ketNoiCSDL;
         $this->thanhToanModel = new ThanhToanModel($ketNoiCSDL);
+        $this->khuyenMaiModel = new KhuyenMaiThanhToanModel($ketNoiCSDL);
     }
 
     public function handleRequest() {
@@ -80,32 +83,17 @@ class ThanhToanController {
             'Vang' => 'Vàng', 'KimCuong' => 'Kim Cương'
         ];
 
-        // === 1. Giảm giá theo hạng thành viên ===
-        $giamThanhVien = $this->thanhToanModel->layGiamGiaThanhVien($maKhachHang);
-        $phanTramGiamHang = 0;
-        $tienGiamHang = 0;
-        $tenHangHienTai = 'Đồng';
-        if ($giamThanhVien && (float)$giamThanhVien['phan_tram_giam'] > 0) {
-            $phanTramGiamHang = (float)$giamThanhVien['phan_tram_giam'];
-            $tienGiamHang = round($tongTien * $phanTramGiamHang / 100, 0);
-            $tenHangHienTai = $tenHangMap[$giamThanhVien['hangthanhvien']] ?? $giamThanhVien['hangthanhvien'];
-        } elseif ($giamThanhVien) {
-            $tenHangHienTai = $tenHangMap[$giamThanhVien['hangthanhvien']] ?? $giamThanhVien['hangthanhvien'];
-        }
+        $giamTuDong = $this->khuyenMaiModel->tinhGiamTuDong($maKhachHang, $tongTien);
+        $maHang = $giamTuDong['hang']['hangthanhvien'] ?? 'Dong';
+        $tenHangHienTai = $tenHangMap[$maHang] ?? $maHang;
+        $phanTramGiamHang = $giamTuDong['phan_tram_hang'];
+        $tienGiamHang = $giamTuDong['giam_hang'];
+        $chuongTrinhKM = $giamTuDong['chuong_trinh'];
+        $tenChuongTrinh = $chuongTrinhKM['tenchuongtrinh'] ?? '';
+        $phanTramGiamKM = $giamTuDong['phan_tram_chuong_trinh'];
+        $tienGiamKM = $giamTuDong['giam_chuong_trinh'];
 
-        // === 2. Chương trình khuyến mãi tự động ===
-        $chuongTrinhKM = $this->thanhToanModel->layChuongTrinhKhuyenMaiTotNhat($maKhachHang, $tongTien);
-        $tienGiamKM = 0;
-        $tenChuongTrinh = '';
-        $phanTramGiamKM = 0;
-        if ($chuongTrinhKM) {
-            $phanTramGiamKM = (float)$chuongTrinhKM['phan_tram_giam'];
-            $tienGiamKM = round($tongTien * $phanTramGiamKM / 100, 0);
-            $tenChuongTrinh = $chuongTrinhKM['tenchuongtrinh'];
-        }
-
-        // Danh sách tất cả chương trình áp dụng được
-        $danhSachChuongTrinhKM = $this->thanhToanModel->layTatCaChuongTrinhKhuyenMai($maKhachHang);
+        $danhSachChuongTrinhKM = $this->khuyenMaiModel->layTatCaChuongTrinhKhuyenMai($maKhachHang);
 
         // === 3. Mã giảm giá (phiếu giảm giá) ===
         $maGiamGiaDaChon = '';
@@ -116,7 +104,7 @@ class ThanhToanController {
         $maGiamGia = isset($_GET['ma_giam_gia']) ? strtoupper(trim($_GET['ma_giam_gia'])) : '';
         if ($maGiamGia !== '') {
             $maGiamGiaDaChon = $maGiamGia;
-            $ketQuaKiemTra = $this->thanhToanModel->kiemTraPhieuHopLe($maGiamGia, $maKhachHang, $tongTien);
+            $ketQuaKiemTra = $this->khuyenMaiModel->kiemTraPhieuHopLe($maGiamGia, $maKhachHang, $tongTien);
             $thongBaoPhieu = $ketQuaKiemTra['thong_bao'];
             $phieuHopLe = $ketQuaKiemTra['hop_le'];
             if ($phieuHopLe) {
@@ -129,7 +117,7 @@ class ThanhToanController {
             }
         } elseif (isset($_SESSION['ma_giam_gia_ap_dung'])) {
             $maGiamGiaDaChon = $_SESSION['ma_giam_gia_ap_dung'];
-            $ketQuaKiemTra = $this->thanhToanModel->kiemTraPhieuHopLe($maGiamGiaDaChon, $maKhachHang, $tongTien);
+            $ketQuaKiemTra = $this->khuyenMaiModel->kiemTraPhieuHopLe($maGiamGiaDaChon, $maKhachHang, $tongTien);
             if ($ketQuaKiemTra['hop_le']) {
                 $phieuHopLe = true;
                 $tienGiamPhieu = $ketQuaKiemTra['tien_giam'];
@@ -142,15 +130,9 @@ class ThanhToanController {
             }
         }
 
-        // === Tổng hợp giảm giá ===
-        $tongGiam = $tienGiamHang + $tienGiamKM + $tienGiamPhieu;
-        if ($tongGiam > $tongTien) {
-            $tongGiam = $tongTien;
-        }
-        $thucThu = $tongTien - $tongGiam;
+        [$tongGiam, $thucThu] = $this->tinhTongThanhToan($tongTien, $giamTuDong, $tienGiamPhieu);
 
-        // Lấy danh sách phiếu khả dụng
-        $danhSachPhieuKhaDung = $this->thanhToanModel->layDanhSachPhieuKhaDung($maKhachHang);
+        $danhSachPhieuKhaDung = $this->khuyenMaiModel->layDanhSachPhieuKhaDung($maKhachHang);
 
         require_once __DIR__ . "/../../views/customer/thanhtoan.php";
     }
@@ -195,45 +177,23 @@ class ThanhToanController {
                 $tongTien += $sanPhamTrongGio['giasp'] * $sanPhamTrongGio['soluong'];
             }
 
-            // === 1. Giảm giá theo hạng thành viên ===
-            $giamThanhVien = $this->thanhToanModel->layGiamGiaThanhVien($maKhachHang);
-            $tienGiamHang = 0;
-            if ($giamThanhVien && (float)$giamThanhVien['phan_tram_giam'] > 0) {
-                $tienGiamHang = round($tongTien * (float)$giamThanhVien['phan_tram_giam'] / 100, 0);
+            $giamTuDong = $this->khuyenMaiModel->tinhGiamTuDong($maKhachHang, $tongTien);
+            $maGiamGia = strtoupper(trim($_POST['ma_giam_gia'] ?? ''));
+            if ($maGiamGia === '' && !empty($_SESSION['id_phieu_giam_gia']) && !empty($_SESSION['ma_giam_gia_ap_dung'])) {
+                $maGiamGia = $_SESSION['ma_giam_gia_ap_dung'];
             }
 
-            // === 2. Chương trình khuyến mãi tự động ===
-            $chuongTrinhKM = $this->thanhToanModel->layChuongTrinhKhuyenMaiTotNhat($maKhachHang, $tongTien);
-            $tienGiamKM = 0;
-            if ($chuongTrinhKM) {
-                $tienGiamKM = round($tongTien * (float)$chuongTrinhKM['phan_tram_giam'] / 100, 0);
-            }
-
-            // === 3. Mã giảm giá (phiếu giảm giá) ===
-            $maGiamGiaSubmit = strtoupper(trim($_POST['ma_giam_gia'] ?? ''));
             $tienGiamPhieu = 0;
             $idPhieuApDung = null;
-
-            if ($maGiamGiaSubmit !== '') {
-                $ketQuaPhieu = $this->thanhToanModel->kiemTraPhieuHopLe($maGiamGiaSubmit, $maKhachHang, $tongTien);
-                if ($ketQuaPhieu['hop_le']) {
-                    $tienGiamPhieu = $ketQuaPhieu['tien_giam'];
-                    $idPhieuApDung = $ketQuaPhieu['phieu']['id'];
-                }
-            } elseif (!empty($_SESSION['id_phieu_giam_gia']) && !empty($_SESSION['ma_giam_gia_ap_dung'])) {
-                $ketQuaPhieu = $this->thanhToanModel->kiemTraPhieuHopLe($_SESSION['ma_giam_gia_ap_dung'], $maKhachHang, $tongTien);
+            if ($maGiamGia !== '') {
+                $ketQuaPhieu = $this->khuyenMaiModel->kiemTraPhieuHopLe($maGiamGia, $maKhachHang, $tongTien);
                 if ($ketQuaPhieu['hop_le']) {
                     $tienGiamPhieu = $ketQuaPhieu['tien_giam'];
                     $idPhieuApDung = $ketQuaPhieu['phieu']['id'];
                 }
             }
 
-            // === Tổng giảm ===
-            $tongGiam = $tienGiamHang + $tienGiamKM + $tienGiamPhieu;
-            if ($tongGiam > $tongTien) {
-                $tongGiam = $tongTien;
-            }
-            $thucThu = $tongTien - $tongGiam;
+            [$tongGiam, $thucThu] = $this->tinhTongThanhToan($tongTien, $giamTuDong, $tienGiamPhieu);
 
             $this->ketNoiCSDL->begin_transaction();
 
@@ -274,7 +234,7 @@ class ThanhToanController {
 
                 // Ghi nhận sử dụng mã giảm giá
                 if ($idPhieuApDung !== null && $tienGiamPhieu > 0) {
-                    $this->thanhToanModel->apDungPhieuGiamGia($idPhieuApDung, $maKhachHang, $maDonHang, $tienGiamPhieu);
+                    $this->khuyenMaiModel->apDungPhieuGiamGia($idPhieuApDung, $maKhachHang, $maDonHang, $tienGiamPhieu);
                 }
 
                 $this->ketNoiCSDL->commit();
@@ -292,6 +252,11 @@ class ThanhToanController {
                 exit();
             }
         }
+    }
+
+    private function tinhTongThanhToan($tongTien, $giamTuDong, $tienGiamPhieu) {
+        $tongGiam = min($tongTien, $giamTuDong['giam_hang'] + $giamTuDong['giam_chuong_trinh'] + $tienGiamPhieu);
+        return [$tongGiam, $tongTien - $tongGiam];
     }
 
     public function hienThiHoaDon() {
