@@ -13,6 +13,7 @@ $dashboardUrl = '/quanlysieuthi/controller/customer/DashboardController.php';
     <title>VQC Market - Đi chợ thật dễ</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261117" rel="stylesheet">
+    <link rel="stylesheet" href="/quanlysieuthi/assets/css/market-chat.css?v=10">
 </head>
 <body class="market-page">
     <div class="market-topline py-2">
@@ -87,5 +88,7 @@ $dashboardUrl = '/quanlysieuthi/controller/customer/DashboardController.php';
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/quanlysieuthi/assets/js/market-dashboard.js?v=20261121"></script>
+    <?php require __DIR__ . '/partials/dashboard/chat.php'; ?>
+    <script src="/quanlysieuthi/assets/js/market-chat.js?v=11" defer></script>
 </body>
 </html>

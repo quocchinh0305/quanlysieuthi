@@ -27,6 +27,6 @@
         <input type="checkbox" name="chi_con_hang" value="1" <?= $chi_con_hang ? 'checked' : ''; ?>>
         <span>Chỉ xem còn hàng</span>
     </label>
-    <button class="btn market-btn-primary" type="submit">Áp dụng bộ lọc</button>
+    <button class="btn market-btn-primary" type="submit" aria-label="L&#7885;c s&#7843;n ph&#7849;m" title="L&#7885;c s&#7843;n ph&#7849;m"><span aria-hidden="true">&#10003;</span></button>
     <a class="btn btn-light" href="<?= $dashboardUrl; ?><?= $id_dm_chon !== '' ? '?danhmuc=' . urlencode($id_dm_chon) : ''; ?>">Xóa bộ lọc</a>
 </form>

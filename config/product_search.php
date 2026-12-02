@@ -43,7 +43,9 @@ function getProductSearchScore($productName, $keyword) {
 
             if ($hasDiacritics) {
                 $candidate = mb_strtolower($nameToken, 'UTF-8');
-                $matches = mb_strpos($candidate, $queryTokenLower, 0, 'UTF-8') === 0;
+                $matches = mb_strlen($queryTokenLower, 'UTF-8') <= 2
+                    ? $candidate === $queryTokenLower
+                    : mb_strpos($candidate, $queryTokenLower, 0, 'UTF-8') === 0;
                 $isExact = $candidate === $queryTokenLower;
             } else {
                 $candidate = normalizeProductSearchToken($nameToken);

@@ -15,7 +15,6 @@ $danhSachDieuHuongQuanTri = [
     'orders' => ['Đơn hàng online', '/quanlysieuthi/controller/staff/QuanLyDonHangController.php'],
     'inventory' => ['Quản lý kho', '/quanlysieuthi/controller/inventory/KhoHangController.php'],
     'attendance' => ['Điểm danh', '/quanlysieuthi/controller/DiemDanhController.php'],
-    'audit' => ['Nhật ký', '/quanlysieuthi/controller/admin/ThongKeController.php?hanh_dong=nhat_ky']
 ];
 $thoatDuLieuBoCucQuanTri = static function ($giaTri) {
     return htmlspecialchars((string) $giaTri, ENT_QUOTES, 'UTF-8');

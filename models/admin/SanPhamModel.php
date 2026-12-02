@@ -80,6 +80,26 @@ class SanPhamModel {
         return $maSanPham;
     }
 
+    public function capNhatTrangThaiKinhDoanh($maSanPham, $trangThai) {
+        $cauLenh = $this->ketNoiCSDL->prepare("UPDATE sanpham SET trangthai = ? WHERE id = ?");
+        $cauLenh->bind_param('ss', $trangThai, $maSanPham);
+        $cauLenh->execute();
+        return $cauLenh->affected_rows > 0 || $this->laySanPham($maSanPham) !== null;
+    }
+
+    public function xoaSanPham($maSanPham) {
+        $cauLenh = $this->ketNoiCSDL->prepare("
+            DELETE FROM sanpham
+            WHERE id = ?
+              AND NOT EXISTS (SELECT 1 FROM kho_hang WHERE id_sp = sanpham.id)
+              AND NOT EXISTS (SELECT 1 FROM chitietphieunhap WHERE id_sp = sanpham.id)
+              AND NOT EXISTS (SELECT 1 FROM items_donhang WHERE id_sp = sanpham.id)
+        ");
+        $cauLenh->bind_param('s', $maSanPham);
+        $cauLenh->execute();
+        return $cauLenh->affected_rows === 1;
+    }
+
     public function capNhatSanPham($maSanPham, array $duLieuSanPham) {
         $cauLenh = $this->ketNoiCSDL->prepare("
             UPDATE sanpham

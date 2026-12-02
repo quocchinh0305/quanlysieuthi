@@ -38,6 +38,18 @@ class SanPhamController {
             $this->maSanPham = trim($_POST['id'] ?? '');
 
             try {
+                if ($this->hanhDong === 'xoa') {
+                    $this->xoaSanPham();
+                    $this->hienThiDanhSach();
+                    return;
+                }
+
+                if (in_array($this->hanhDong, ['ngung_kinh_doanh', 'tiep_tuc_kinh_doanh'], true)) {
+                    $this->capNhatTrangThaiKinhDoanh();
+                    $this->hienThiDanhSach();
+                    return;
+                }
+
                 if ($this->hanhDong !== 'luu') {
                     http_response_code(400);
                     exit('Thao tác sản phẩm không hợp lệ.');
@@ -55,7 +67,10 @@ class SanPhamController {
 
         $danhSachThongBao = [
             'da_them' => 'Đã thêm sản phẩm.',
-            'da_cap_nhat' => 'Đã cập nhật sản phẩm.'
+            'da_cap_nhat' => 'Đã cập nhật sản phẩm.',
+            'da_xoa' => 'Đã xóa sản phẩm.',
+            'da_ngung_kinh_doanh' => 'Đã ngừng kinh doanh sản phẩm.',
+            'da_tiep_tuc_kinh_doanh' => 'Đã mở bán lại sản phẩm.'
         ];
         $this->thongBao = $danhSachThongBao[$_GET['msg'] ?? ''] ?? '';
 
@@ -80,6 +95,51 @@ class SanPhamController {
         }
 
         $this->hienThiDanhSach();
+    }
+
+    private function capNhatTrangThaiKinhDoanh() {
+        $dangMoBanLai = $this->hanhDong === 'tiep_tuc_kinh_doanh';
+        $trangThai = $dangMoBanLai ? 'dangban' : 'ngungban';
+        if ($this->maSanPham === '') {
+            $this->loi = 'Thiếu mã sản phẩm cần cập nhật.';
+            return;
+        }
+
+        try {
+            if (!$this->moHinhSanPham->capNhatTrangThaiKinhDoanh($this->maSanPham, $trangThai)) {
+                $this->loi = 'Không tìm thấy sản phẩm cần cập nhật.';
+                return;
+            }
+        } catch (mysqli_sql_exception $ngoaiLe) {
+            error_log('Không thể cập nhật trạng thái kinh doanh: ' . $ngoaiLe->getMessage());
+            $this->loi = 'Không thể cập nhật trạng thái kinh doanh. Vui lòng thử lại.';
+            return;
+        }
+
+        $thongBao = $dangMoBanLai ? 'da_tiep_tuc_kinh_doanh' : 'da_ngung_kinh_doanh';
+        header('Location: SanPhamController.php?hanh_dong=danh_sach&msg=' . $thongBao, true, 303);
+        exit();
+    }
+
+    private function xoaSanPham() {
+        if ($this->maSanPham === '') {
+            $this->loi = 'Thiếu mã sản phẩm cần xóa.';
+            return;
+        }
+
+        try {
+            if (!$this->moHinhSanPham->xoaSanPham($this->maSanPham)) {
+                $this->loi = 'Sản phẩm đã bị xóa hoặc đang có dữ liệu kho, phiếu nhập hay đơn hàng.';
+                return;
+            }
+        } catch (mysqli_sql_exception $ngoaiLe) {
+            error_log('Không thể xóa sản phẩm: ' . $ngoaiLe->getMessage());
+            $this->loi = 'Không thể xóa sản phẩm. Vui lòng thử lại.';
+            return;
+        }
+
+        header('Location: SanPhamController.php?hanh_dong=danh_sach&msg=da_xoa', true, 303);
+        exit();
     }
 
     private function luuSanPham() {
@@ -141,6 +201,7 @@ class SanPhamController {
     }
 
     private function hienThiDanhSach() {
+        $maCSRF = $this->maCSRF;
         $tuKhoa = trim($_GET['q'] ?? '');
         $danhSachSanPham = $this->moHinhSanPham->layDanhSachSanPham($tuKhoa);
         $thongBao = $this->thongBao;

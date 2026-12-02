@@ -64,19 +64,27 @@ class ProductModel {
         return $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
     }
 
-    public function getGoiYSanPham(string $keyword, int $limit = 8): array {
-        if (mb_strlen($keyword, 'UTF-8') < 2) {
+    public function getGoiYSanPham(string $keyword, int $limit = 8, string $danhMuc = '', bool $chiConHang = false): array {
+        if ($danhMuc === '' && mb_strlen($keyword, 'UTF-8') < 2) {
             return [];
         }
 
-        $result = $this->conn->query("
-            SELECT id, tensp, giasp, donvi, image
-            FROM sanpham
-            WHERE trangthai = 'dangban'
-            ORDER BY tensp
-        ");
-        $products = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
-        $filtered = filterProductsBySearch($products, $keyword);
+        if ($danhMuc !== '') {
+            $filtered = $this->getDanhSachSanPhamPhanTrang([
+                'danhmuc' => $danhMuc, 'chi_con_hang' => $chiConHang ? '1' : '',
+            ], $limit)['items'];
+        } else {
+            $join = $this->getInventoryJoinSql();
+            $dieuKienTon = $chiConHang ? 'AND COALESCE(ton.so_luong_ton, 0) > 0' : '';
+            $result = $this->conn->query("
+                SELECT sp.id, sp.tensp, sp.giasp, sp.donvi, sp.image,
+                       COALESCE(ton.so_luong_ton, 0) AS so_luong_ton
+                FROM sanpham sp $join
+                WHERE sp.trangthai = 'dangban' $dieuKienTon
+                ORDER BY sp.tensp
+            ");
+            $filtered = filterProductsBySearch($result ? $result->fetch_all(MYSQLI_ASSOC) : [], $keyword);
+        }
 
         $suggestions = [];
         foreach (array_slice($filtered, 0, $limit) as $sp) {
@@ -85,7 +93,8 @@ class ProductModel {
                 'name'  => $sp['tensp'],
                 'price' => number_format((float) $sp['giasp'], 0, ',', '.') . 'đ',
                 'unit'  => $sp['donvi'],
-                'image' => getProductImageUrl($sp['image'] ?? '')
+                'image' => getProductImageUrl($sp['image'] ?? ''),
+                'stock' => (int) $sp['so_luong_ton']
             ];
         }
 

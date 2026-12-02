@@ -23,12 +23,95 @@ if (($_GET['action'] ?? '') === 'chi_tiet') {
     exit;
 }
 
+if (($_GET['ajax'] ?? '') === 'product_chat') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $message = $_POST['message'] ?? '';
+    $token = $_POST['csrf_token'] ?? '';
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($token)
+        || !hash_equals($_SESSION['csrf_token'], $token)) {
+        http_response_code(403);
+        echo '{}';
+        exit;
+    }
+
+    if (!is_string($message) || !mb_check_encoding($message, 'UTF-8')
+        || mb_strlen(trim($message)) < 2 || mb_strlen($message) > 300) {
+        http_response_code(400);
+        echo '{}';
+        exit;
+    }
+
+    require_once __DIR__ . '/../../models/customer/CustomerChatData.php';
+    $thongTin = (new CustomerChatData($conn, $modelSanPham))->traCuu($message, $_SESSION);
+    if ($thongTin !== null) {
+        echo json_encode(['reply' => $thongTin, 'products' => [], 'private' => true], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        exit;
+    }
+
+    $apiKey = trim((string) getenv('GEMINI_API_KEY'));
+    require_once __DIR__ . '/../../models/customer/GeminiProductChat.php';
+    $chat = new GeminiProductChat($modelSanPham, $apiKey);
+    if ($apiKey === '' || !function_exists('curl_init')) {
+        http_response_code(503);
+        echo '{}';
+        exit;
+    }
+
+    $chuPhienChat = hash('sha256', json_encode([
+        $_SESSION['csrf_token'], $_SESSION['user_id'] ?? null, $_SESSION['user_role'] ?? null,
+    ], JSON_THROW_ON_ERROR));
+    $lichSu = ($_SESSION['product_chat_owner'] ?? '') === $chuPhienChat
+        ? ($_SESSION['product_chat_history'] ?? []) : [];
+
+    $requestTime = time();
+    if ($requestTime - ($_SESSION['product_chat_last_request'] ?? 0) < 5) {
+        http_response_code(429);
+        echo '{}';
+        exit;
+    }
+    $_SESSION['product_chat_last_request'] = $requestTime;
+    session_write_close();
+
+    try {
+        $ketQuaChat = $chat->traLoiHoiThoai(trim($message), $lichSu);
+        session_start();
+        $chuPhienHienTai = hash('sha256', json_encode([
+            $_SESSION['csrf_token'] ?? null, $_SESSION['user_id'] ?? null, $_SESSION['user_role'] ?? null,
+        ], JSON_THROW_ON_ERROR));
+        if (($_SESSION['product_chat_last_request'] ?? null) === $requestTime && $chuPhienHienTai === $chuPhienChat) {
+            $lichSu[] = ['khach' => trim($message), 'tro_ly' => mb_substr($ketQuaChat['reply'], 0, 2400),
+                'ma_san_pham' => array_column($ketQuaChat['products'], 'id')];
+            $_SESSION['product_chat_owner'] = $chuPhienChat;
+            $_SESSION['product_chat_history'] = array_slice($lichSu, -6);
+        }
+        session_write_close();
+        echo json_encode($ketQuaChat, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    } catch (Throwable $error) {
+        error_log('Product chat: ' . $error->getMessage());
+        http_response_code(503);
+        echo '{}';
+    }
+    exit;
+}
+
 // 2. API gợi ý tìm kiếm sản phẩm (AJAX)
 if (($_GET['ajax'] ?? '') === 'product_suggestions') {
     header('Content-Type: application/json; charset=utf-8');
-    $tu_khoa_goi_y = trim($_GET['keyword'] ?? '');
+    header('Cache-Control: no-store');
+    $tu_khoa_goi_y = is_string($_GET['keyword'] ?? null) ? trim($_GET['keyword']) : '';
+    $danhMucGoiY = ($_GET['danhmuc'] ?? '') === 'DM01_1' ? 'DM01_1' : '';
+    if (isset($_GET['danhMucChat'])) {
+        $danhMucChat = $_GET['danhMucChat'];
+        if (!in_array($danhMucChat, array_column($modelSanPham->getDanhMucAll(), 'id'), true)) {
+            http_response_code(400);
+            echo '[]';
+            exit;
+        }
+        $danhMucGoiY = $danhMucChat;
+    }
     echo json_encode(
-        $modelSanPham->getGoiYSanPham($tu_khoa_goi_y),
+        $modelSanPham->getGoiYSanPham($tu_khoa_goi_y, 8, $danhMucGoiY, ($_GET['chat'] ?? '') === '1'),
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     );
     exit;
