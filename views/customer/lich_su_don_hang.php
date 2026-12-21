@@ -23,6 +23,8 @@ if (session_status() === PHP_SESSION_NONE) {
     <main class="container py-4 py-lg-5">
         <div class="market-eyebrow mb-2">Tài khoản của bạn</div>
         <h1 class="market-section-title mb-4">Lịch sử đơn hàng</h1>
+        <?php if (!empty($_SESSION['order_notice'])): ?><div class="alert alert-success"><?= htmlspecialchars($_SESSION['order_notice'], ENT_QUOTES, 'UTF-8'); unset($_SESSION['order_notice']); ?></div><?php endif; ?>
+        <?php if (!empty($_SESSION['order_error'])): ?><div class="alert alert-danger"><?= htmlspecialchars($_SESSION['order_error'], ENT_QUOTES, 'UTF-8'); unset($_SESSION['order_error']); ?></div><?php endif; ?>
         <div class="market-panel overflow-hidden">
             <div class="table-responsive">
                 <table class="table market-cart-table mb-0">
@@ -78,16 +80,52 @@ if (session_status() === PHP_SESSION_NONE) {
                                                 <span>Lý do hủy:</span>
                                                 <?= htmlspecialchars($row['lydo_huy'] ?: 'Chưa có thông tin lý do hủy.', ENT_QUOTES, 'UTF-8'); ?>
                                             </div>
+                                            <?php if (($row['hoan_tien_trang_thai'] ?? '') === 'cho_xu_ly'): ?>
+                                                <div class="text-warning">Đang chờ hoàn tiền</div>
+                                            <?php elseif (($row['hoan_tien_trang_thai'] ?? '') === 'da_hoan'): ?>
+                                                <div class="text-success">Đã hoàn tiền</div>
+                                            <?php endif; ?>
+                                            <?php if ($row['phuongthuc_thanhtoan'] === 'chuyenkhoan' && empty($row['hoan_tien_trang_thai'])): ?>
+                                                <details class="mt-2">
+                                                <summary class="btn btn-sm btn-outline-success">Nhập thông tin hoàn tiền</summary>
+                                                <form class="mt-2" action="/quanlysieuthi/controller/customer/ThanhToanController.php?action=yeu_cau_hoan_tien" method="POST">
+                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <label class="form-label small mb-1">Ngân hàng nhận hoàn</label>
+                                                    <input class="form-control form-control-sm mb-2" name="hoan_tien_ngan_hang" maxlength="100" required placeholder="Ví dụ: Vietcombank">
+                                                    <label class="form-label small mb-1">Số tài khoản</label>
+                                                    <input class="form-control form-control-sm mb-2" name="hoan_tien_so_tai_khoan" inputmode="numeric" pattern="[0-9]{6,30}" maxlength="30" required>
+                                                    <label class="form-label small mb-1">Tên chủ tài khoản</label>
+                                                    <input class="form-control form-control-sm mb-2" name="hoan_tien_chu_tai_khoan" maxlength="150" required>
+                                                    <small class="text-muted d-block mb-2">Chỉ gửi nếu bạn đã chuyển khoản. Nhân viên sẽ kiểm tra giao dịch trước khi hoàn tiền.</small>
+                                                    <button class="btn btn-sm btn-outline-success" type="submit">Gửi thông tin nhận hoàn</button>
+                                                </form>
+                                                </details>
+                                            <?php endif; ?>
                                         <?php endif; ?>
                                     </td>
                                     <td>
                                         <a class="btn btn-sm btn-outline-success mb-1" href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=chi_tiet&amp;id=<?= urlencode($row['id']); ?>">Chi tiết</a>
                                         <?php if ($row['trangthai_donhang'] == 'choxacnhan'): ?>
-                                            <form action="/quanlysieuthi/controller/customer/ThanhToanController.php?action=huy_don" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này không?');">
+                                            <details class="mt-1">
+                                            <summary class="btn btn-sm btn-outline-danger">Hủy đơn</summary>
+                                            <form class="mt-2" action="/quanlysieuthi/controller/customer/ThanhToanController.php?action=huy_don" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này không?');">
                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                                                 <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
-                                                <button class="btn btn-sm btn-outline-danger" type="submit">Hủy đơn</button>
+                                                <?php if ($row['phuongthuc_thanhtoan'] === 'chuyenkhoan' && $row['trangthai_thanhtoan'] === 'dathanhtoan'): ?>
+                                                    <div class="text-start my-2">
+                                                        <label class="form-label small mb-1">Ngân hàng nhận hoàn</label>
+                                                        <input class="form-control form-control-sm mb-2" name="hoan_tien_ngan_hang" maxlength="100" required placeholder="Ví dụ: Vietcombank">
+                                                        <label class="form-label small mb-1">Số tài khoản</label>
+                                                        <input class="form-control form-control-sm mb-2" name="hoan_tien_so_tai_khoan" inputmode="numeric" pattern="[0-9]{6,30}" maxlength="30" required>
+                                                        <label class="form-label small mb-1">Tên chủ tài khoản</label>
+                                                        <input class="form-control form-control-sm mb-2" name="hoan_tien_chu_tai_khoan" maxlength="150" required>
+                                                        <small class="text-muted">Yêu cầu hoàn sẽ chờ nhân viên chuyển khoản.</small>
+                                                    </div>
+                                                <?php endif; ?>
+                                                <button class="btn btn-sm btn-danger" type="submit">Xác nhận hủy đơn</button>
                                             </form>
+                                            </details>
                                         <?php else: ?>
                                             <a class="btn btn-sm market-btn-primary" href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=mua_lai&amp;id=<?= urlencode($row['id']); ?>">Mua lại</a>
                                         <?php endif; ?>

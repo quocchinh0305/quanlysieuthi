@@ -40,6 +40,9 @@ class QuanLyDonHangController {
             case 'cap_nhat_thanh_toan':
                 $this->capNhatThanhToan();
                 break;
+            case 'xac_nhan_hoan_tien':
+                $this->xacNhanHoanTien();
+                break;
             case 'cap_nhat_trang_thai':
                 $this->capNhatTrangThaiDonHang();
                 break;
@@ -205,6 +208,22 @@ class QuanLyDonHangController {
             $this->conn->rollback();
             error_log($loi->getMessage());
             $_SESSION['order_error'] = 'Không thể cập nhật trạng thái thanh toán. Vui lòng thử lại.';
+        }
+        header("Location: QuanLyDonHangController.php");
+        exit();
+    }
+
+    public function xacNhanHoanTien() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức yêu cầu không được hỗ trợ.');
+        }
+        $this->validateCsrfToken();
+        $id = trim($_POST['id'] ?? '');
+        if ($id === '' || !$this->donHangModel->xacNhanHoanTien($id)) {
+            $_SESSION['order_error'] = 'Không thể cập nhật trạng thái hoàn tiền.';
+        } else {
+            $_SESSION['order_notice'] = 'Đã ghi nhận đơn này đã được hoàn tiền.';
         }
         header("Location: QuanLyDonHangController.php");
         exit();

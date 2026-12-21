@@ -283,5 +283,14 @@ class QuanLyDonHangModel {
         $stmt->close();
         return $daThayDoi;
     }
+
+    public function xacNhanHoanTien($idDonHang) {
+        $stmt = $this->conn->prepare("UPDATE donhang SET hoan_tien_trang_thai = 'da_hoan' WHERE id = ? AND trangthai_donhang = 'dahuy' AND hoan_tien_trang_thai = 'cho_xu_ly'");
+        $stmt->bind_param("s", $idDonHang);
+        $stmt->execute();
+        $daCapNhat = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $daCapNhat;
+    }
 }
 ?>

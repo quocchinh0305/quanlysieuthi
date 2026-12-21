@@ -260,7 +260,7 @@ final class GeminiProductChat
         };
         return ['reply' => $reply, 'products' => $conHang, 'chu_de' => $goiY[2], 'du_lieu_gia_ton' => $sanPham];
     }
-
+#TRALOI
     public function traLoi(string $cauHoi, array $maNguyenLieu = []): array
     {
         if ($maNguyenLieu) {
@@ -425,7 +425,7 @@ PROMPT;
         }
         return ['reply' => $reply, 'products' => array_values($sanPham)];
     }
-
+#GuiGEMINI
     private function guiGemini(string $huongDan, array $duLieuHoi, bool $json = false): string
     {
         $yeuCau = [

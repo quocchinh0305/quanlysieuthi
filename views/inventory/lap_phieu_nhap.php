@@ -24,10 +24,10 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
     <form class="backoffice-form backoffice-panel" action="/quanlysieuthi/controller/inventory/KhoHangController.php?hanh_dong=xu_ly_nhap" method="POST">
         <p>
             <label><b>Nhà cung cấp:</b></label><br>
-            <select name="id_nhacungcap" required style="padding: 5px; width: 300px;">
+            <select id="id-nhacungcap" name="id_nhacungcap" required style="padding: 5px; width: 300px;">
                 <option value="">-- Chọn nhà cung cấp --</option>
                 <?php while ($ncc = $ds_ncc->fetch_assoc()): ?>
-                    <option value="<?= $ncc['id']; ?>"><?= htmlspecialchars($ncc['tennhacungcap']); ?></option>
+                <option value="<?= htmlspecialchars($ncc['id'], ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($ncc['tennhacungcap']); ?></option>
                 <?php endwhile; ?>
             </select>
         </p>
@@ -53,7 +53,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                             if ($ds_sp->num_rows > 0) {
                                 $ds_sp->data_seek(0);
                                 while ($sp = $ds_sp->fetch_assoc()) {
-                                    echo '<option value="' . $sp['id'] . '">' . htmlspecialchars($sp['tensp']) . ' (' . $sp['donvi'] . ')</option>';
+                                    echo '<option value="' . htmlspecialchars($sp['id'], ENT_QUOTES, 'UTF-8') . '" data-ncc="' . htmlspecialchars($sp['id_nhacungcap'], ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($sp['tensp']) . ' (' . htmlspecialchars($sp['donvi']) . ')</option>';
                                 }
                             }
                             ?>
@@ -78,6 +78,26 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
     </form>
 
     <script>
+        const luaChonSanPhamGoc = Array.from(document.querySelector('#ds-san-pham select').options)
+            .slice(1)
+            .map(option => ({ value: option.value, text: option.textContent, ncc: option.dataset.ncc }));
+
+        function capNhatSanPhamTheoNhaCungCap() {
+            const idNcc = document.getElementById('id-nhacungcap').value;
+            document.querySelectorAll('#ds-san-pham select').forEach(select => {
+                const idDangChon = select.value;
+                const sanPhamHopLe = idNcc
+                    ? luaChonSanPhamGoc.filter(sp => sp.ncc === idNcc)
+                    : luaChonSanPhamGoc;
+
+                select.replaceChildren(new Option('-- Chọn sản phẩm --', ''));
+                sanPhamHopLe.forEach(sp => select.add(new Option(sp.text, sp.value)));
+                if (sanPhamHopLe.some(sp => sp.value === idDangChon)) {
+                    select.value = idDangChon;
+                }
+            });
+        }
+
         function themDong() {
             const tbody = document.getElementById('ds-san-pham');
             const rowFirst = tbody.querySelector('tr');
@@ -94,6 +114,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
             newRow.querySelectorAll('select').forEach(select => select.selectedIndex = 0);
             
             tbody.appendChild(newRow);
+            capNhatSanPhamTheoNhaCungCap();
         }
 
         function xoaDong(btn) {
@@ -104,6 +125,9 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                 alert('Phiếu nhập phải có ít nhất một sản phẩm!');
             }
         }
+
+        document.getElementById('id-nhacungcap').addEventListener('change', capNhatSanPhamTheoNhaCungCap);
+        capNhatSanPhamTheoNhaCungCap();
     </script>
 
     </main>

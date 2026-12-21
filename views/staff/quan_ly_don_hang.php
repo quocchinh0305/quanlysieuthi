@@ -107,6 +107,20 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                     <span class="admin-status admin-status-<?= $row['trangthai_donhang'] === 'choxacnhan' ? 'tamnghi' : ($row['trangthai_donhang'] === 'dahuy' ? 'danghiviec' : 'danglam'); ?>">
                         <?= ['choxacnhan' => 'Chờ xác nhận', 'daxacnhan' => 'Đã xác nhận', 'danggiao' => 'Đang giao', 'dagiao' => 'Đã giao', 'dahuy' => 'Đã hủy'][$row['trangthai_donhang']] ?? 'Không xác định'; ?>
                     </span>
+                    <?php if (($row['hoan_tien_trang_thai'] ?? '') === 'cho_xu_ly'): ?>
+                        <div class="mt-2 text-start"><strong>Chờ hoàn <?= number_format((float) $row['thucthu'], 0, ',', '.'); ?>đ</strong><br>
+                            <?= htmlspecialchars($row['hoan_tien_ngan_hang'] ?? '', ENT_QUOTES, 'UTF-8'); ?><br>
+                            STK: <?= htmlspecialchars($row['hoan_tien_so_tai_khoan'] ?? '', ENT_QUOTES, 'UTF-8'); ?><br>
+                            Chủ TK: <?= htmlspecialchars($row['hoan_tien_chu_tai_khoan'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
+                        </div>
+                        <form class="mt-2" method="POST" action="/quanlysieuthi/controller/staff/QuanLyDonHangController.php?hanh_dong=xac_nhan_hoan_tien" onsubmit="return confirm('Chỉ xác nhận sau khi đã chuyển khoản hoàn tiền thành công. Tiếp tục?');">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <button class="backoffice-button" type="submit">Đánh dấu đã hoàn</button>
+                        </form>
+                    <?php elseif (($row['hoan_tien_trang_thai'] ?? '') === 'da_hoan'): ?>
+                        <div class="mt-2">Đã hoàn tiền</div>
+                    <?php endif; ?>
                 </td>
                 <td>
                     <?php if ($row['trangthai_donhang'] === 'choxacnhan'): ?>

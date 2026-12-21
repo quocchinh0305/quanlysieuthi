@@ -114,6 +114,7 @@ CREATE TABLE `chitietphieuxuat` (
   `id_lo` int NOT NULL,
   `soluongxuat` int NOT NULL,
   `lydo` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `vi_tri_xuat` enum('kho','quay') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'kho',
   PRIMARY KEY (`id`),
   KEY `id_phieu` (`id_phieu`),
   KEY `id_lo` (`id_lo`),
@@ -128,7 +129,7 @@ CREATE TABLE `chitietphieuxuat` (
 
 LOCK TABLES `chitietphieuxuat` WRITE;
 /*!40000 ALTER TABLE `chitietphieuxuat` DISABLE KEYS */;
-INSERT INTO `chitietphieuxuat` VALUES (3,3,64,10,'Xuất lên kệ'),(4,5,64,9,''),(5,6,65,12,''),(6,7,66,10,''),(7,8,65,1,'Xuất lên kệ'),(8,9,68,1,'Xuất lên kệ');
+INSERT INTO `chitietphieuxuat` VALUES (3,3,64,10,'Xuất lên kệ','kho'),(4,5,64,9,'','kho'),(5,6,65,12,'','kho'),(6,7,66,10,'','kho'),(7,8,65,1,'Xuất lên kệ','kho'),(8,9,68,1,'Xuất lên kệ','kho');
 /*!40000 ALTER TABLE `chitietphieuxuat` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -182,6 +183,10 @@ CREATE TABLE `donhang` (
   `phuongthuc_thanhtoan` enum('tienmat','chuyenkhoan','the') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'tienmat',
   `trangthai_thanhtoan` enum('chuathanhtoan','dathanhtoan','dahuy') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'chuathanhtoan',
   `lydo_huy` text COLLATE utf8mb4_unicode_ci,
+  `hoan_tien_ngan_hang` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `hoan_tien_so_tai_khoan` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `hoan_tien_chu_tai_khoan` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `hoan_tien_trang_thai` enum('cho_xu_ly','da_hoan') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `thoigian_xacnhan` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -605,12 +610,15 @@ DROP TABLE IF EXISTS `phieuxuat`;
 CREATE TABLE `phieuxuat` (
   `id` int NOT NULL AUTO_INCREMENT,
   `id_nhanvien` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_nhacungcap` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ngayxuat` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `loai_xuat` enum('len_quay_ke','xuat_huy_hsd','tra_nha_cung_cap') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'len_quay_ke',
   `ghichu` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `id_nhanvien` (`id_nhanvien`),
-  CONSTRAINT `phieuxuat_ibfk_1` FOREIGN KEY (`id_nhanvien`) REFERENCES `nhanvien` (`id`) ON DELETE CASCADE
+  KEY `id_nhacungcap` (`id_nhacungcap`),
+  CONSTRAINT `phieuxuat_ibfk_1` FOREIGN KEY (`id_nhanvien`) REFERENCES `nhanvien` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `phieuxuat_ibfk_2` FOREIGN KEY (`id_nhacungcap`) REFERENCES `nhacungcap` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -620,7 +628,7 @@ CREATE TABLE `phieuxuat` (
 
 LOCK TABLES `phieuxuat` WRITE;
 /*!40000 ALTER TABLE `phieuxuat` DISABLE KEYS */;
-INSERT INTO `phieuxuat` VALUES (1,'NV01','2026-10-21 01:30:00','len_quay_ke','Xuất bổ sung quầy rau tươi ca sáng'),(2,'NV01','2026-10-22 10:00:00','xuat_huy_hsd','Tiêu hủy sữa chua hỏng bao bì'),(3,'NV01','2026-11-10 03:48:51','len_quay_ke','Xuất lên kệ'),(5,'NV01','2026-11-10 14:08:39','len_quay_ke',''),(6,'NV01','2026-11-10 14:10:44','len_quay_ke',''),(7,'NV01','2026-11-10 14:10:59','len_quay_ke',''),(8,'NV03','2026-11-15 05:46:58','len_quay_ke','Xuất lên kệ'),(9,'NV01','2026-11-17 14:02:59','len_quay_ke','Xuất lên kệ');
+INSERT INTO `phieuxuat` VALUES (1,'NV01',NULL,'2026-10-21 01:30:00','len_quay_ke','Xuất bổ sung quầy rau tươi ca sáng'),(2,'NV01',NULL,'2026-10-22 10:00:00','xuat_huy_hsd','Tiêu hủy sữa chua hỏng bao bì'),(3,'NV01',NULL,'2026-11-10 03:48:51','len_quay_ke','Xuất lên kệ'),(5,'NV01',NULL,'2026-11-10 14:08:39','len_quay_ke',''),(6,'NV01',NULL,'2026-11-10 14:10:44','len_quay_ke',''),(7,'NV01',NULL,'2026-11-10 14:10:59','len_quay_ke',''),(8,'NV03',NULL,'2026-11-15 05:46:58','len_quay_ke','Xuất lên kệ'),(9,'NV01',NULL,'2026-11-17 14:02:59','len_quay_ke','Xuất lên kệ');
 /*!40000 ALTER TABLE `phieuxuat` ENABLE KEYS */;
 UNLOCK TABLES;
 

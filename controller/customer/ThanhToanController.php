@@ -37,6 +37,9 @@ class ThanhToanController {
             case 'huy_don':
                 $this->huyDonHang();
                 break;
+            case 'yeu_cau_hoan_tien':
+                $this->guiYeuCauHoanTien();
+                break;
             case 'mua_lai':
                 $this->muaLaiDonHang();
                 break;
@@ -299,6 +302,11 @@ class ThanhToanController {
             exit();
         }
 
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        $csrfToken = $_SESSION['csrf_token'];
+
         $maDonHang = $_GET['id'] ?? '';
         $maDonHang = is_string($maDonHang) ? trim($maDonHang) : '';
         $order = $maDonHang === ''
@@ -331,13 +339,61 @@ class ThanhToanController {
 
         $maDonHang = trim($_POST['id'] ?? '');
         if ($maDonHang !== '') {
-            $this->thanhToanModel->huyDonHang(
+            $donHang = $this->thanhToanModel->getDonHangCuaKhachHang($maDonHang, $maKhachHang);
+            $nganHang = trim($_POST['hoan_tien_ngan_hang'] ?? '');
+            $soTaiKhoan = trim($_POST['hoan_tien_so_tai_khoan'] ?? '');
+            $chuTaiKhoan = trim($_POST['hoan_tien_chu_tai_khoan'] ?? '');
+            $canNhapTaiKhoan = $donHang
+                && $donHang['phuongthuc_thanhtoan'] === 'chuyenkhoan'
+                && $donHang['trangthai_thanhtoan'] === 'dathanhtoan';
+            if ($canNhapTaiKhoan && ($nganHang === '' || !preg_match('/^[0-9]{6,30}$/', $soTaiKhoan) || $chuTaiKhoan === '' || mb_strlen($nganHang, 'UTF-8') > 100 || mb_strlen($chuTaiKhoan, 'UTF-8') > 150)) {
+                http_response_code(400);
+                exit('Vui lòng nhập ngân hàng, số tài khoản hợp lệ và tên chủ tài khoản.');
+            }
+            $daHuy = $this->thanhToanModel->huyDonHang(
                 $maDonHang,
                 $maKhachHang,
-                'Khách hàng chủ động hủy đơn hàng.'
+                'Khách hàng chủ động hủy đơn hàng.',
+                $canNhapTaiKhoan ? $nganHang : '',
+                $canNhapTaiKhoan ? $soTaiKhoan : '',
+                $canNhapTaiKhoan ? $chuTaiKhoan : ''
             );
+            if (!$daHuy) {
+                $_SESSION['order_error'] = 'Không thể hủy đơn. Vui lòng kiểm tra trạng thái đơn và thông tin tài khoản hoàn tiền.';
+            } elseif ($canNhapTaiKhoan) {
+                $_SESSION['order_notice'] = 'Đã hủy đơn và ghi nhận yêu cầu hoàn tiền. Nhân viên sẽ chuyển khoản vào tài khoản bạn đã cung cấp.';
+            }
         }
         
+        header("Location: /quanlysieuthi/controller/customer/ThanhToanController.php?action=lich_su");
+        exit();
+    }
+
+    public function guiYeuCauHoanTien() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức yêu cầu không được hỗ trợ.');
+        }
+        $maKhachHang = $this->getMaKhachHangDangNhap();
+        $sessionToken = $_SESSION['csrf_token'] ?? '';
+        $submittedToken = $_POST['csrf_token'] ?? '';
+        if ($maKhachHang === '' || $sessionToken === '' || !hash_equals($sessionToken, $submittedToken)) {
+            http_response_code(403);
+            exit('Yêu cầu không hợp lệ. Vui lòng tải lại trang và thử lại.');
+        }
+        $id = trim($_POST['id'] ?? '');
+        $bankName = trim($_POST['hoan_tien_ngan_hang'] ?? '');
+        $accountNumber = trim($_POST['hoan_tien_so_tai_khoan'] ?? '');
+        $accountHolder = trim($_POST['hoan_tien_chu_tai_khoan'] ?? '');
+        if ($id === '' || $bankName === '' || mb_strlen($bankName, 'UTF-8') > 100
+            || !preg_match('/^[0-9]{6,30}$/', $accountNumber)
+            || $accountHolder === '' || mb_strlen($accountHolder, 'UTF-8') > 150) {
+            $_SESSION['order_error'] = 'Vui lòng nhập ngân hàng, số tài khoản hợp lệ và tên chủ tài khoản.';
+        } elseif (!$this->thanhToanModel->guiYeuCauHoanTien($id, $maKhachHang, $bankName, $accountNumber, $accountHolder)) {
+            $_SESSION['order_error'] = 'Không thể gửi yêu cầu. Đơn có thể không đủ điều kiện hoặc đã có yêu cầu hoàn tiền.';
+        } else {
+            $_SESSION['order_notice'] = 'Đã gửi thông tin nhận hoàn. Nhân viên sẽ kiểm tra giao dịch chuyển khoản trước khi xử lý.';
+        }
         header("Location: /quanlysieuthi/controller/customer/ThanhToanController.php?action=lich_su");
         exit();
     }

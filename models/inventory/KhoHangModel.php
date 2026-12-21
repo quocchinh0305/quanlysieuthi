@@ -83,6 +83,13 @@ class KhoHangModel {
         return $this->conn->query("SELECT * FROM sanpham");
     }
 
+    public function sanPhamThuocNhaCungCap($idSanPham, $idNhaCungCap) {
+        $stmt = $this->conn->prepare("SELECT 1 FROM sanpham WHERE id = ? AND id_nhacungcap = ? LIMIT 1");
+        $stmt->bind_param("ss", $idSanPham, $idNhaCungCap);
+        $stmt->execute();
+        return (bool) $stmt->get_result()->fetch_row();
+    }
+
     public function getDanhSachLoCoTheXuat() {
         return $this->conn->query("SELECT k.*, sp.tensp FROM kho_hang k JOIN sanpham sp ON k.id_sp = sp.id WHERE k.sl_kho > 0 ORDER BY k.hsd ASC");
     }
@@ -98,7 +105,7 @@ class KhoHangModel {
                        END AS tinh_trang_hsd
                 FROM kho_hang k
                 JOIN sanpham sp ON sp.id = k.id_sp
-                WHERE k.sl_kho > 0
+                WHERE (k.sl_kho > 0 OR k.sl_quay > 0)
                   AND k.hsd <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
                 ORDER BY k.hsd ASC
             ";
@@ -108,9 +115,11 @@ class KhoHangModel {
         if ($loaiXuat === 'tra_nha_cung_cap') {
             return $this->conn->query("
                 SELECT k.*, sp.tensp,
+                       pn.id_nhacungcap,
                        'Còn tồn kho' AS tinh_trang_hsd
                 FROM kho_hang k
                 JOIN sanpham sp ON sp.id = k.id_sp
+                JOIN phieunhap pn ON pn.id = k.id_phieunhap
                 WHERE k.sl_kho > 0
                 ORDER BY k.hsd ASC
             ");
@@ -148,10 +157,11 @@ class KhoHangModel {
 
     public function getLichSuXuatKho() {
         return $this->conn->query("
-            SELECT px.id AS id_phieu, px.ngayxuat, px.loai_xuat, px.ghichu,
+            SELECT px.id AS id_phieu, px.ngayxuat, px.loai_xuat, px.ghichu, ncc.tennhacungcap,
                    nv.hoten AS ten_nhanvien, ctpx.soluongxuat, ctpx.lydo,
-                   kh.ma_lo, sp.tensp, sp.donvi
+                    kh.ma_lo, sp.tensp, sp.donvi, ctpx.vi_tri_xuat
             FROM phieuxuat px
+            LEFT JOIN nhacungcap ncc ON ncc.id = px.id_nhacungcap
             LEFT JOIN nhanvien nv ON px.id_nhanvien = nv.id
             LEFT JOIN chitietphieuxuat ctpx ON ctpx.id_phieu = px.id
             LEFT JOIN kho_hang kh ON kh.id = ctpx.id_lo
@@ -186,32 +196,35 @@ class KhoHangModel {
         $stmt->execute();
     }
 
-    public function taoPhieuXuat($idNhanVien, $loaiXuat, $ghiChu) {
-        $stmt = $this->conn->prepare("INSERT INTO phieuxuat (id_nhanvien, ngayxuat, loai_xuat, ghichu) VALUES (?, NOW(), ?, ?)");
-        $stmt->bind_param("sss", $idNhanVien, $loaiXuat, $ghiChu);
+    public function taoPhieuXuat($idNhanVien, $loaiXuat, $ghiChu, $idNhaCungCap = null) {
+        $stmt = $this->conn->prepare("INSERT INTO phieuxuat (id_nhanvien, ngayxuat, loai_xuat, ghichu, id_nhacungcap) VALUES (?, NOW(), ?, ?, ?)");
+        $stmt->bind_param("ssss", $idNhanVien, $loaiXuat, $ghiChu, $idNhaCungCap);
         $stmt->execute();
         return $this->conn->insert_id;
     }
 
     public function getSoLuongTonLo($idLo) {
-        $stmt = $this->conn->prepare("SELECT sl_kho, hsd FROM kho_hang WHERE id = ? FOR UPDATE");
+        $stmt = $this->conn->prepare("SELECT k.sl_kho, k.sl_quay, k.hsd, pn.id_nhacungcap FROM kho_hang k LEFT JOIN phieunhap pn ON pn.id = k.id_phieunhap WHERE k.id = ? FOR UPDATE");
         $stmt->bind_param("i", $idLo);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
     }
 
-    public function themChiTietPhieuXuat($idPhieu, $idLo, $soLuong, $lyDo) {
-        $stmt = $this->conn->prepare("INSERT INTO chitietphieuxuat (id_phieu, id_lo, soluongxuat, lydo) VALUES (?, ?, ?, ?)");
-        $stmt->bind_param("iiis", $idPhieu, $idLo, $soLuong, $lyDo);
+    public function themChiTietPhieuXuat($idPhieu, $idLo, $soLuong, $lyDo, $viTriXuat = 'kho') {
+        $stmt = $this->conn->prepare("INSERT INTO chitietphieuxuat (id_phieu, id_lo, soluongxuat, lydo, vi_tri_xuat) VALUES (?, ?, ?, ?, ?)");
+        $stmt->bind_param("iiiss", $idPhieu, $idLo, $soLuong, $lyDo, $viTriXuat);
         $stmt->execute();
     }
 
-    public function capNhatTonLo($soLuong, $idLo, $chuyenLenQuay) {
+    public function capNhatTonLo($soLuong, $idLo, $chuyenLenQuay, $viTriXuat = 'kho') {
         if ($chuyenLenQuay) {
             $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_kho = sl_kho - ?, sl_quay = sl_quay + ? WHERE id = ?");
             $stmt->bind_param("iii", $soLuong, $soLuong, $idLo);
+        } elseif ($viTriXuat === 'quay') {
+            $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_quay = sl_quay - ?, trangthai = IF(sl_kho = 0 AND sl_quay - ? = 0, 'da_huy', trangthai) WHERE id = ?");
+            $stmt->bind_param("iii", $soLuong, $soLuong, $idLo);
         } else {
-            $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_kho = sl_kho - ?, trangthai = IF(sl_kho - ? = 0, 'da_huy', trangthai) WHERE id = ?");
+            $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_kho = sl_kho - ?, trangthai = IF(sl_kho - ? = 0 AND sl_quay = 0, 'da_huy', trangthai) WHERE id = ?");
             $stmt->bind_param("iii", $soLuong, $soLuong, $idLo);
         }
         $stmt->execute();

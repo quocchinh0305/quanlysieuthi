@@ -114,18 +114,36 @@ class ThanhToanModel {
         return $stmt->get_result();
     }
 
-    public function huyDonHang($id, $idKhachHang, $reason) {
+    public function huyDonHang($id, $idKhachHang, $reason, $bankName = '', $accountNumber = '', $accountHolder = '') {
         $stmt = $this->conn->prepare("
             UPDATE donhang
             SET trangthai_donhang = 'dahuy',
-                trangthai_thanhtoan = 'dahuy',
-                lydo_huy = ?
+                trangthai_thanhtoan = IF(trangthai_thanhtoan = 'dathanhtoan', 'dathanhtoan', 'dahuy'),
+                lydo_huy = ?,
+                hoan_tien_ngan_hang = ?,
+                hoan_tien_so_tai_khoan = ?,
+                hoan_tien_chu_tai_khoan = ?,
+                hoan_tien_trang_thai = IF(trangthai_thanhtoan = 'dathanhtoan' AND phuongthuc_thanhtoan = 'chuyenkhoan', 'cho_xu_ly', NULL)
             WHERE id = ? AND id_khachhang = ?
               AND loai_don = 'online' AND trangthai_donhang = 'choxacnhan'
+              AND (trangthai_thanhtoan <> 'dathanhtoan' OR (phuongthuc_thanhtoan = 'chuyenkhoan' AND ? <> '' AND ? <> '' AND ? <> ''))
         ");
-        $stmt->bind_param("sss", $reason, $id, $idKhachHang);
+        $stmt->bind_param("sssssssss", $reason, $bankName, $accountNumber, $accountHolder, $id, $idKhachHang, $bankName, $accountNumber, $accountHolder);
         $stmt->execute();
         return $stmt->affected_rows === 1;
+    }
+
+    public function guiYeuCauHoanTien($id, $idKhachHang, $bankName, $accountNumber, $accountHolder) {
+        $stmt = $this->conn->prepare("UPDATE donhang
+            SET hoan_tien_ngan_hang = ?, hoan_tien_so_tai_khoan = ?, hoan_tien_chu_tai_khoan = ?, hoan_tien_trang_thai = 'cho_xu_ly'
+            WHERE id = ? AND id_khachhang = ? AND loai_don = 'online'
+              AND trangthai_donhang = 'dahuy' AND phuongthuc_thanhtoan = 'chuyenkhoan'
+              AND hoan_tien_trang_thai IS NULL");
+        $stmt->bind_param("sssss", $bankName, $accountNumber, $accountHolder, $id, $idKhachHang);
+        $stmt->execute();
+        $daGui = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $daGui;
     }
 
     public function getChiTietDonHangDeMuaLai($id, $idKhachHang) {

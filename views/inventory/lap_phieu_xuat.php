@@ -32,6 +32,16 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
             <small id="ghi-chu-loai-xuat" style="display: block; margin-top: 8px;"></small>
         </p>
 
+        <p id="chon-nha-cung-cap-tra" hidden>
+            <label for="id-nhacungcap"><b>Nhà cung cấp nhận hàng trả:</b></label><br>
+            <select id="id-nhacungcap" name="id_nhacungcap" style="padding: 5px; width: 350px;">
+                <option value="">-- Chọn nhà cung cấp --</option>
+                <?php while ($ncc = $ds_ncc->fetch_assoc()): ?>
+                    <option value="<?= htmlspecialchars($ncc['id'], ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($ncc['tennhacungcap']); ?></option>
+                <?php endwhile; ?>
+            </select>
+        </p>
+
         <p>
             <label><b>Lý do xuất / Ghi chú chung:</b></label><br>
             <textarea name="lydo" rows="2" style="width: 400px; padding: 5px;" placeholder="Nhập lý do xuất kho..."></textarea>
@@ -43,6 +53,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
             <thead>
                 <tr>
                     <th>Chọn lô hàng trong kho</th>
+                    <th id="cot-vi-tri-huy" hidden>Vị trí hủy</th>
                     <th>Số lượng xuất</th>
                     <th>Thao tác</th>
                 </tr>
@@ -52,6 +63,12 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                     <td>
                         <select name="id_lo[]" class="chon-lo-xuat" required style="padding: 4px; width: 450px;">
                             <option value="">-- Chọn lô hàng --</option>
+                        </select>
+                    </td>
+                    <td class="o-vi-tri-huy" hidden>
+                        <select name="vi_tri_xuat[]" class="chon-vi-tri" style="padding: 4px;">
+                            <option value="quay">Quầy</option>
+                            <option value="kho">Kho</option>
                         </select>
                     </td>
                     <td><input type="number" name="soluongxuat[]" min="1" value="1" required style="width: 100px; padding: 4px;"></td>
@@ -101,6 +118,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                             'ma_lo' => $lo['ma_lo'],
                             'tensp' => $lo['tensp'],
                             'sl_kho' => (int) $lo['sl_kho'],
+                            'sl_quay' => (int) $lo['sl_quay'],
                             'hsd' => $lo['hsd'],
                             'trang_thai_hsd' => $lo['tinh_trang_hsd']
                         ];
@@ -117,6 +135,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                             'id' => (int) $lo['id'],
                             'ma_lo' => $lo['ma_lo'],
                             'tensp' => $lo['tensp'],
+                            'id_nhacungcap' => $lo['id_nhacungcap'],
                             'sl_kho' => (int) $lo['sl_kho'],
                             'hsd' => $lo['hsd'],
                             'trang_thai_hsd' => $lo['tinh_trang_hsd']
@@ -132,14 +151,18 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
         function capNhatDanhSachLo() {
             const loaiXuat = document.getElementById('loai-xuat').value;
             const ghiChu = document.getElementById('ghi-chu-loai-xuat');
-            const danhSachLo = layDanhSachLo(loaiXuat);
+            const traNcc = loaiXuat === 'tra_nha_cung_cap';
+            const chonNcc = document.getElementById('id-nhacungcap');
+            document.getElementById('chon-nha-cung-cap-tra').hidden = !traNcc;
+            chonNcc.required = traNcc;
+            const danhSachLo = layDanhSachLo(loaiXuat).filter(lo => !traNcc || (chonNcc.value && lo.id_nhacungcap === chonNcc.value));
 
             if (loaiXuat === 'len_quay_ke') {
                 ghiChu.textContent = 'Chỉ hiển thị lô còn hàng trong kho để chuyển lên quầy.';
             } else if (loaiXuat === 'xuat_huy_hsd') {
                 ghiChu.textContent = 'Chỉ hiển thị lô đã hết hạn hoặc sắp hết hạn trong 7 ngày.';
             } else {
-                ghiChu.textContent = 'Hiển thị các lô còn tồn kho để xuất trả nhà cung cấp.';
+                ghiChu.textContent = 'Chỉ hiển thị các lô còn tồn kho có nguồn nhập từ nhà cung cấp đã chọn.';
             }
 
             document.querySelectorAll('.chon-lo-xuat').forEach((select) => {
@@ -154,10 +177,36 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                 danhSachLo.forEach((lo) => {
                     const option = document.createElement('option');
                     option.value = lo.id;
-                    option.textContent = `Mã lô: ${lo.ma_lo} | SP: ${lo.tensp} | Tồn kho: ${lo.sl_kho} | HSD: ${lo.hsd} | ${lo.trang_thai_hsd}`;
+                    option.textContent = `Mã lô: ${lo.ma_lo} | SP: ${lo.tensp} | Tồn kho: ${lo.sl_kho} | Tồn quầy: ${lo.sl_quay ?? 0} | HSD: ${lo.hsd} | ${lo.trang_thai_hsd}`;
                     select.append(option);
                 });
                 select.disabled = danhSachLo.length === 0;
+            });
+            document.getElementById('cot-vi-tri-huy').hidden = loaiXuat !== 'xuat_huy_hsd';
+            document.querySelectorAll('.o-vi-tri-huy').forEach(cell => cell.hidden = loaiXuat !== 'xuat_huy_hsd');
+            capNhatLimitiSoLuong(danhSachLo, loaiXuat === 'xuat_huy_hsd');
+        }
+
+        function capNhatLimitiSoLuong(danhSachLo, laHuy) {
+            document.querySelectorAll('#ds-xuat-kho tr').forEach(row => {
+                const chonLo = row.querySelector('.chon-lo-xuat');
+                const chonViTri = row.querySelector('.chon-vi-tri');
+                const oSoLuong = row.querySelector('input[name="soluongxuat[]"]');
+                chonViTri.required = laHuy;
+                const lo = danhSachLo.find(item => String(item.id) === chonLo.value);
+                if (!lo) {
+                    chonViTri.querySelectorAll('option').forEach(option => option.disabled = false);
+                    oSoLuong.removeAttribute('max');
+                    return;
+                }
+                chonViTri.querySelector('option[value="quay"]').disabled = (lo.sl_quay ?? 0) <= 0;
+                chonViTri.querySelector('option[value="kho"]').disabled = lo.sl_kho <= 0;
+                if (chonViTri.selectedOptions[0]?.disabled) {
+                    chonViTri.value = (lo.sl_quay ?? 0) > 0 ? 'quay' : 'kho';
+                }
+                const tonTaiViTri = laHuy && chonViTri.value === 'quay' ? (lo.sl_quay ?? 0) : lo.sl_kho;
+                oSoLuong.max = String(tonTaiViTri);
+                if (Number(oSoLuong.value) > tonTaiViTri) oSoLuong.value = String(tonTaiViTri || 1);
             });
         }
 
@@ -183,6 +232,15 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
         }
 
         document.getElementById('loai-xuat').addEventListener('change', capNhatDanhSachLo);
+        document.getElementById('id-nhacungcap').addEventListener('change', capNhatDanhSachLo);
+        document.getElementById('ds-xuat-kho').addEventListener('change', event => {
+            if (event.target.matches('.chon-lo-xuat, .chon-vi-tri')) {
+                const loaiXuat = document.getElementById('loai-xuat').value;
+                const chonNcc = document.getElementById('id-nhacungcap').value;
+                const danhSachLo = layDanhSachLo(loaiXuat).filter(lo => loaiXuat !== 'tra_nha_cung_cap' || (chonNcc && lo.id_nhacungcap === chonNcc));
+                capNhatLimitiSoLuong(danhSachLo, loaiXuat === 'xuat_huy_hsd');
+            }
+        });
         capNhatDanhSachLo();
     </script>
 

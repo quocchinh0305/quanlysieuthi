@@ -75,9 +75,11 @@ function hienThiGiaTriKho($value) {
                         <th>Mã phiếu</th>
                         <th>Thời gian</th>
                         <th>Loại xuất</th>
+                        <th>Nhà cung cấp nhận trả</th>
                         <th>Nhân viên</th>
                         <th>Mã lô</th>
                         <th>Sản phẩm</th>
+                        <th>Vị trí xuất</th>
                         <th>Số lượng xuất</th>
                         <th>Lý do</th>
                         <th>Ghi chú phiếu</th>
@@ -97,16 +99,18 @@ function hienThiGiaTriKho($value) {
                                 <td><?= hienThiGiaTriKho($phieu['id_phieu']); ?></td>
                                 <td><?= $phieu['ngayxuat'] ? hienThiGiaTriKho(date('d/m/Y H:i', strtotime($phieu['ngayxuat']))) : '—'; ?></td>
                                 <td><?= hienThiGiaTriKho($loai_xuat[$phieu['loai_xuat']] ?? $phieu['loai_xuat']); ?></td>
+                                <td><?= $phieu['loai_xuat'] === 'tra_nha_cung_cap' ? hienThiGiaTriKho($phieu['tennhacungcap'] ?? 'Chưa rõ') : '—'; ?></td>
                                 <td><?= hienThiGiaTriKho($phieu['ten_nhanvien'] ?? ''); ?></td>
                                 <td><?= hienThiGiaTriKho($phieu['ma_lo'] ?? '—'); ?></td>
                                 <td><?= hienThiGiaTriKho($phieu['tensp'] ?? '—'); ?><?= !empty($phieu['donvi']) ? ' (' . hienThiGiaTriKho($phieu['donvi']) . ')' : ''; ?></td>
+                                <td><?= $phieu['loai_xuat'] === 'xuat_huy_hsd' ? (($phieu['vi_tri_xuat'] ?? 'kho') === 'quay' ? 'Quầy' : 'Kho') : 'Kho'; ?></td>
                                 <td><?= isset($phieu['soluongxuat']) ? number_format((int) $phieu['soluongxuat'], 0, ',', '.') : '—'; ?></td>
                                 <td><?= hienThiGiaTriKho($phieu['lydo'] ?? ''); ?></td>
                                 <td><?= hienThiGiaTriKho($phieu['ghichu'] ?? ''); ?></td>
                             </tr>
                         <?php endwhile; ?>
                     <?php else: ?>
-                        <tr><td colspan="9">Chưa có phiếu xuất kho.</td></tr>
+                        <tr><td colspan="11">Chưa có phiếu xuất kho.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
