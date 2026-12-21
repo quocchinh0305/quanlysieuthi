@@ -189,7 +189,9 @@ class KhoHangController {
                 for ($i = 0; $i < count($danh_sach_lo); $i++) {
                     $id_lo = intval($danh_sach_lo[$i]);
                     $soluongxuat = intval($danh_sach_sl[$i]);
-                    $vi_tri_xuat = $loai_xuat === 'xuat_huy_hsd' ? ($danh_sach_vi_tri[$i] ?? '') : 'kho';
+                    $vi_tri_xuat = in_array($loai_xuat, ['xuat_huy_hsd', 'tra_nha_cung_cap'], true)
+                        ? ($danh_sach_vi_tri[$i] ?? '')
+                        : 'kho';
 
                     if ($soluongxuat <= 0) continue;
 
@@ -200,7 +202,7 @@ class KhoHangController {
                     $lo_hang = $this->khoHangModel->getSoLuongTonLo($id_lo);
 
                     $soLuongCoTheXuat = !$lo_hang ? 0 : (int) $lo_hang['sl_kho'];
-                    if ($lo_hang && $loai_xuat === 'xuat_huy_hsd' && $vi_tri_xuat === 'quay') {
+                    if ($lo_hang && in_array($loai_xuat, ['xuat_huy_hsd', 'tra_nha_cung_cap'], true) && $vi_tri_xuat === 'quay') {
                         $soLuongCoTheXuat = (int) $lo_hang['sl_quay'];
                     }
                     if (!$lo_hang || $soLuongCoTheXuat < $soluongxuat) {

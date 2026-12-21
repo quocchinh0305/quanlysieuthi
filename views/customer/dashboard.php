@@ -71,6 +71,44 @@ $dashboardUrl = '/quanlysieuthi/controller/customer/DashboardController.php';
                     </div>
                 </section>
 
+                <?php if (!empty($danhSachChuongTrinhDashboard) || !empty($danhSachMaGiamDashboard)): ?>
+                    <section class="market-panel p-4 mb-4" aria-labelledby="dashboard-promotions-title">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <div class="market-eyebrow mb-1">Ưu đãi dành cho bạn</div>
+                                <h2 class="h4 fw-bold mb-0" id="dashboard-promotions-title">Khuyến mãi &amp; mã giảm giá</h2>
+                            </div>
+                            <a class="btn btn-sm btn-outline-success" href="/quanlysieuthi/controller/customer/CartController.php?action=index">Xem giỏ hàng</a>
+                        </div>
+                        <div class="row g-3">
+                            <?php foreach ($danhSachChuongTrinhDashboard as $chuongTrinh): ?>
+                                <div class="col-12 col-md-6">
+                                    <article class="h-100 rounded-3 border p-3 bg-light">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <h3 class="h6 fw-bold mb-2"><?= htmlspecialchars($chuongTrinh['tenchuongtrinh'], ENT_QUOTES, 'UTF-8'); ?></h3>
+                                            <span class="badge text-bg-danger">-<?= number_format((float)$chuongTrinh['phan_tram_giam'], 0, ',', '.'); ?>%</span>
+                                        </div>
+                                        <p class="small mb-1">Đơn tối thiểu <?= number_format((float)$chuongTrinh['dontoithieu'], 0, ',', '.'); ?>đ</p>
+                                        <p class="small text-muted mb-0">Áp dụng đến <?= date('d/m/Y', strtotime($chuongTrinh['ketthuc'])); ?> · <?= ($chuongTrinh['hangthanhvien'] ?? 'TatCa') === 'TatCa' ? 'Mọi khách hàng' : 'Thành viên hạng ' . htmlspecialchars($chuongTrinh['hangthanhvien'], ENT_QUOTES, 'UTF-8'); ?></p>
+                                    </article>
+                                </div>
+                            <?php endforeach; ?>
+                            <?php foreach ($danhSachMaGiamDashboard as $maGiam): ?>
+                                <div class="col-12 col-md-6">
+                                    <article class="h-100 rounded-3 border border-success-subtle p-3">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <h3 class="h6 fw-bold mb-2">Mã <span class="text-success"><?= htmlspecialchars($maGiam['ma'], ENT_QUOTES, 'UTF-8'); ?></span></h3>
+                                            <span class="badge text-bg-success">-<?= number_format((float)$maGiam['phan_tram_giam'], 0, ',', '.'); ?>%</span>
+                                        </div>
+                                        <p class="small mb-1">Nhập mã ở bước thanh toán · Đơn tối thiểu <?= number_format((float)$maGiam['dontoithieu'], 0, ',', '.'); ?>đ</p>
+                                        <p class="small text-muted mb-0">Dùng đến <?= date('d/m/Y', strtotime($maGiam['ketthuc'])); ?><?= ($maGiam['hangthanhvien'] ?? 'TatCa') === 'TatCa' ? ' · Mọi khách hàng' : ' · Hạng ' . htmlspecialchars($maGiam['hangthanhvien'], ENT_QUOTES, 'UTF-8'); ?></p>
+                                    </article>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </section>
+                <?php endif; ?>
+
                 <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
                     <div>
                         <div class="market-eyebrow mb-1">Mua sắm cùng VQC</div>

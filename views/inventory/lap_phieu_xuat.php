@@ -8,6 +8,9 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lập Phiếu Xuất Kho</title>
     <link href="/quanlysieuthi/assets/css/supermarket.css?v=20261117" rel="stylesheet">
+    <style>
+        .backoffice-form [hidden] { display: none !important; }
+    </style>
 </head>
 <body class="market-page backoffice-page">
 
@@ -53,7 +56,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
             <thead>
                 <tr>
                     <th>Chọn lô hàng trong kho</th>
-                    <th id="cot-vi-tri-huy" hidden>Vị trí hủy</th>
+                    <th id="cot-vi-tri-huy" hidden>Vị trí xuất</th>
                     <th>Số lượng xuất</th>
                     <th>Thao tác</th>
                 </tr>
@@ -101,6 +104,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                             'ma_lo' => $lo['ma_lo'],
                             'tensp' => $lo['tensp'],
                             'sl_kho' => (int) $lo['sl_kho'],
+                            'sl_quay' => (int) $lo['sl_quay'],
                             'hsd' => $lo['hsd'],
                             'trang_thai_hsd' => $lo['tinh_trang_hsd']
                         ];
@@ -137,6 +141,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                             'tensp' => $lo['tensp'],
                             'id_nhacungcap' => $lo['id_nhacungcap'],
                             'sl_kho' => (int) $lo['sl_kho'],
+                            'sl_quay' => (int) $lo['sl_quay'],
                             'hsd' => $lo['hsd'],
                             'trang_thai_hsd' => $lo['tinh_trang_hsd']
                         ];
@@ -152,6 +157,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
             const loaiXuat = document.getElementById('loai-xuat').value;
             const ghiChu = document.getElementById('ghi-chu-loai-xuat');
             const traNcc = loaiXuat === 'tra_nha_cung_cap';
+            const canChonViTri = loaiXuat === 'xuat_huy_hsd' || traNcc;
             const chonNcc = document.getElementById('id-nhacungcap');
             document.getElementById('chon-nha-cung-cap-tra').hidden = !traNcc;
             chonNcc.required = traNcc;
@@ -162,7 +168,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
             } else if (loaiXuat === 'xuat_huy_hsd') {
                 ghiChu.textContent = 'Chỉ hiển thị lô đã hết hạn hoặc sắp hết hạn trong 7 ngày.';
             } else {
-                ghiChu.textContent = 'Chỉ hiển thị các lô còn tồn kho có nguồn nhập từ nhà cung cấp đã chọn.';
+                ghiChu.textContent = 'Chọn nhà cung cấp và vị trí hàng (kho/quầy); chỉ hiện lô còn tồn có nguồn nhập từ nhà cung cấp đó.';
             }
 
             document.querySelectorAll('.chon-lo-xuat').forEach((select) => {
@@ -182,9 +188,9 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                 });
                 select.disabled = danhSachLo.length === 0;
             });
-            document.getElementById('cot-vi-tri-huy').hidden = loaiXuat !== 'xuat_huy_hsd';
-            document.querySelectorAll('.o-vi-tri-huy').forEach(cell => cell.hidden = loaiXuat !== 'xuat_huy_hsd');
-            capNhatLimitiSoLuong(danhSachLo, loaiXuat === 'xuat_huy_hsd');
+            document.getElementById('cot-vi-tri-huy').hidden = !canChonViTri;
+            document.querySelectorAll('.o-vi-tri-huy').forEach(cell => cell.hidden = !canChonViTri);
+            capNhatLimitiSoLuong(danhSachLo, canChonViTri);
         }
 
         function capNhatLimitiSoLuong(danhSachLo, laHuy) {
@@ -238,7 +244,7 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
                 const loaiXuat = document.getElementById('loai-xuat').value;
                 const chonNcc = document.getElementById('id-nhacungcap').value;
                 const danhSachLo = layDanhSachLo(loaiXuat).filter(lo => loaiXuat !== 'tra_nha_cung_cap' || (chonNcc && lo.id_nhacungcap === chonNcc));
-                capNhatLimitiSoLuong(danhSachLo, loaiXuat === 'xuat_huy_hsd');
+                capNhatLimitiSoLuong(danhSachLo, loaiXuat === 'xuat_huy_hsd' || loaiXuat === 'tra_nha_cung_cap');
             }
         });
         capNhatDanhSachLo();

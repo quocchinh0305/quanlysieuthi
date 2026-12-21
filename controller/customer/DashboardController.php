@@ -9,8 +9,10 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../config/product_images.php';
 require_once __DIR__ . '/../../config/product_search.php';
 require_once __DIR__ . '/../../models/customer/ProductModel.php';
+require_once __DIR__ . '/../../models/KhuyenMaiThanhToanModel.php';
 
 $modelSanPham = new ProductModel($conn);
+$modelKhuyenMaiDashboard = new KhuyenMaiThanhToanModel($conn);
 
 // 1. Xem chi tiết sản phẩm
 if (($_GET['action'] ?? '') === 'chi_tiet') {
@@ -119,6 +121,13 @@ if (($_GET['ajax'] ?? '') === 'product_suggestions') {
 
 // 3. Lấy dữ liệu hiển thị trang Dashboard
 $danh_sach_danh_muc =$modelSanPham->getDanhMucAll();
+$maKhachHangDashboard = (($_SESSION['user_role'] ?? '') === 'customer') ? (string) ($_SESSION['customer_id'] ?? '') : '';
+$danhSachChuongTrinhDashboard = $maKhachHangDashboard !== ''
+    ? $modelKhuyenMaiDashboard->layTatCaChuongTrinhKhuyenMai($maKhachHangDashboard)
+    : $modelKhuyenMaiDashboard->layChuongTrinhCongKhaiDangHoatDong();
+$danhSachMaGiamDashboard = $maKhachHangDashboard !== ''
+    ? $modelKhuyenMaiDashboard->layDanhSachPhieuKhaDung($maKhachHangDashboard)
+    : $modelKhuyenMaiDashboard->layMaGiamGiaCongKhaiDangHoatDong();
 $id_dm_chon = trim($_GET['danhmuc'] ?? '');
 $tu_khoa = trim($_GET['keyword'] ?? '');
 

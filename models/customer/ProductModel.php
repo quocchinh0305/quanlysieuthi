@@ -107,7 +107,8 @@ class ProductModel {
         $joinTonKho = $this->getInventoryJoinSql();
 
         $baseSql = "
-            SELECT sp.*, dm.tendanhmuc, COALESCE(ton.so_luong_ton, 0) AS so_luong_ton
+            SELECT sp.*, dm.tendanhmuc,
+                   COALESCE(ton.so_luong_ton, 0) AS so_luong_ton
             FROM sanpham sp
             JOIN danhmucsanpham dm ON sp.id_danhmuc = dm.id
             $joinTonKho

@@ -162,6 +162,22 @@ class KhuyenMaiThanhToanModel {
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+    public function layChuongTrinhCongKhaiDangHoatDong() {
+        $stmt = $this->conn->prepare("\n            SELECT * FROM khuyen_mai\n            WHERE trangthai = 'hoatdong' AND hangthanhvien = 'TatCa'\n              AND NOW() BETWEEN batdau AND ketthuc\n            ORDER BY ketthuc ASC, phan_tram_giam DESC\n        ");
+        $stmt->execute();
+        $danhSach = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+        return $danhSach;
+    }
+
+    public function layMaGiamGiaCongKhaiDangHoatDong() {
+        $stmt = $this->conn->prepare("\n            SELECT * FROM phieu_giam_gia\n            WHERE trangthai = 'hoatdong' AND hangthanhvien = 'TatCa'\n              AND NOW() BETWEEN batdau AND ketthuc\n              AND soluongdadung < soluong\n            ORDER BY ketthuc ASC, phan_tram_giam DESC\n        ");
+        $stmt->execute();
+        $danhSach = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+        return $danhSach;
+    }
+
     public function layDanhSachPhieuKhaDung($idKhachHang) {
         $stmt = $this->conn->prepare("
             SELECT p.* FROM phieu_giam_gia p

@@ -6,12 +6,16 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../models/customer/ProductModel.php";
+require_once __DIR__ . "/../../models/customer/ThanhToanModel.php";
+require_once __DIR__ . "/../../models/KhuyenMaiThanhToanModel.php";
 require_once __DIR__ . "/../../config/product_images.php";
 
 class CartController {
+    private $db;
     private $productModel;
 
     public function __construct($db) {
+        $this->db = $db;
         $this->productModel = new ProductModel($db);
     }
 
@@ -61,6 +65,47 @@ class CartController {
         foreach ($cart as $item) {
             $tong_tien += $item['giasp'] * $item['soluong'];
         }
+
+        $giamHangGio = 0;
+        $giamChuongTrinhGio = 0;
+        $tienGiamPhieuGio = 0;
+        $maPhieuGio = '';
+        $tenHangGio = '';
+        $phanTramHangGio = 0;
+        $tenChuongTrinhGio = '';
+        $phanTramChuongTrinhGio = 0;
+        $maKhachHangGio = $_SESSION['customer_id'] ?? '';
+        if (($_SESSION['user_role'] ?? '') === 'customer' && !empty($_SESSION['user_id'])) {
+            if ($maKhachHangGio === '') {
+                $thanhToanModelGio = new ThanhToanModel($this->db);
+                $thongTinKhachHangGio = $thanhToanModelGio->getKhachHangIdTheoTaiKhoan($_SESSION['user_id']);
+                $maKhachHangGio = $thongTinKhachHangGio['id'] ?? '';
+            }
+            if ($maKhachHangGio !== '') {
+                $khuyenMaiGio = new KhuyenMaiThanhToanModel($this->db);
+                $giamTuDongGio = $khuyenMaiGio->tinhGiamTuDong($maKhachHangGio, $tong_tien);
+                $tenHangGio = (string) ($giamTuDongGio['hang']['hangthanhvien'] ?? '');
+                $phanTramHangGio = (float) $giamTuDongGio['phan_tram_hang'];
+                $tenChuongTrinhGio = (string) ($giamTuDongGio['chuong_trinh']['tenchuongtrinh'] ?? '');
+                $phanTramChuongTrinhGio = (float) $giamTuDongGio['phan_tram_chuong_trinh'];
+                $giamHangGio = min($tong_tien, (float) $giamTuDongGio['giam_hang']);
+                $giamChuongTrinhGio = min(max(0, $tong_tien - $giamHangGio), (float) $giamTuDongGio['giam_chuong_trinh']);
+                $maPhieuGio = strtoupper(trim((string) ($_SESSION['ma_giam_gia_ap_dung'] ?? '')));
+                if ($maPhieuGio !== '') {
+                    $ketQuaPhieuGio = $khuyenMaiGio->kiemTraPhieuHopLe($maPhieuGio, $maKhachHangGio, $tong_tien);
+                    if (!empty($ketQuaPhieuGio['hop_le'])) {
+                        $tienGiamPhieuGio = min(
+                            max(0, $tong_tien - $giamHangGio - $giamChuongTrinhGio),
+                            (float) $ketQuaPhieuGio['tien_giam']
+                        );
+                    } else {
+                        $maPhieuGio = '';
+                    }
+                }
+            }
+        }
+        $tongGiamGio = min($tong_tien, $giamHangGio + $giamChuongTrinhGio + $tienGiamPhieuGio);
+        $thucThuGio = $tong_tien - $tongGiamGio;
 
         require_once __DIR__ . "/../../views/customer/cart.php";
     }

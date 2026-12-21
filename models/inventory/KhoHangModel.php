@@ -120,7 +120,7 @@ class KhoHangModel {
                 FROM kho_hang k
                 JOIN sanpham sp ON sp.id = k.id_sp
                 JOIN phieunhap pn ON pn.id = k.id_phieunhap
-                WHERE k.sl_kho > 0
+                WHERE (k.sl_kho > 0 OR k.sl_quay > 0)
                 ORDER BY k.hsd ASC
             ");
         }
@@ -217,17 +217,26 @@ class KhoHangModel {
     }
 
     public function capNhatTonLo($soLuong, $idLo, $chuyenLenQuay, $viTriXuat = 'kho') {
+        if ((int) $soLuong <= 0) {
+            throw new InvalidArgumentException('Số lượng xuất phải lớn hơn 0.');
+        }
+
         if ($chuyenLenQuay) {
-            $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_kho = sl_kho - ?, sl_quay = sl_quay + ? WHERE id = ?");
-            $stmt->bind_param("iii", $soLuong, $soLuong, $idLo);
+            $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_kho = sl_kho - ?, sl_quay = sl_quay + ? WHERE id = ? AND sl_kho >= ?");
+            $stmt->bind_param("iiii", $soLuong, $soLuong, $idLo, $soLuong);
         } elseif ($viTriXuat === 'quay') {
-            $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_quay = sl_quay - ?, trangthai = IF(sl_kho = 0 AND sl_quay - ? = 0, 'da_huy', trangthai) WHERE id = ?");
-            $stmt->bind_param("iii", $soLuong, $soLuong, $idLo);
+            $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_quay = sl_quay - ?, trangthai = IF(sl_kho = 0 AND sl_quay - ? = 0, 'da_huy', trangthai) WHERE id = ? AND sl_quay >= ?");
+            $stmt->bind_param("iiii", $soLuong, $soLuong, $idLo, $soLuong);
         } else {
-            $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_kho = sl_kho - ?, trangthai = IF(sl_kho - ? = 0 AND sl_quay = 0, 'da_huy', trangthai) WHERE id = ?");
-            $stmt->bind_param("iii", $soLuong, $soLuong, $idLo);
+            $stmt = $this->conn->prepare("UPDATE kho_hang SET sl_kho = sl_kho - ?, trangthai = IF(sl_kho - ? = 0 AND sl_quay = 0, 'da_huy', trangthai) WHERE id = ? AND sl_kho >= ?");
+            $stmt->bind_param("iiii", $soLuong, $soLuong, $idLo, $soLuong);
         }
         $stmt->execute();
+        if ($stmt->affected_rows !== 1) {
+            $stmt->close();
+            throw new RuntimeException('Tồn tại vị trí đã thay đổi hoặc không đủ số lượng; phiếu xuất đã bị hủy.');
+        }
+        $stmt->close();
     }
 }
 ?>

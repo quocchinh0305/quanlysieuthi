@@ -127,15 +127,36 @@ $tong_tien = 0;
                             <span class="market-muted">Tạm tính</span>
                             <span class="fw-semibold"><?= number_format($tong_tien, 0, ',', '.'); ?>đ</span>
                         </div>
+                        <?php if (($giamHangGio ?? 0) > 0): ?>
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span>Ưu đãi hạng <?= htmlspecialchars($tenHangGio, ENT_QUOTES, 'UTF-8'); ?> (<?= number_format($phanTramHangGio, 1, ',', '.'); ?>%)</span>
+                                <span>-<?= number_format($giamHangGio, 0, ',', '.'); ?>đ</span>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (($giamChuongTrinhGio ?? 0) > 0): ?>
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span><?= htmlspecialchars($tenChuongTrinhGio ?: 'Khuyến mãi', ENT_QUOTES, 'UTF-8'); ?> (<?= number_format($phanTramChuongTrinhGio, 1, ',', '.'); ?>%)</span>
+                                <span>-<?= number_format($giamChuongTrinhGio, 0, ',', '.'); ?>đ</span>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (($tienGiamPhieuGio ?? 0) > 0): ?>
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span>Mã giảm giá <?= htmlspecialchars($maPhieuGio, ENT_QUOTES, 'UTF-8'); ?></span>
+                                <span>-<?= number_format($tienGiamPhieuGio, 0, ',', '.'); ?>đ</span>
+                            </div>
+                        <?php endif; ?>
                         <div class="d-flex justify-content-between mb-3">
                             <span class="market-muted">Phí vận chuyển</span>
                             <span class="fw-semibold text-success">Miễn phí</span>
                         </div>
                         <hr>
                         <div class="d-flex justify-content-between align-items-center mb-4">
-                            <span class="fw-bold">Tổng cộng</span>
-                            <span class="fs-5 fw-bold text-success"><?= number_format($tong_tien, 0, ',', '.'); ?>đ</span>
+                            <span class="fw-bold">Tổng dự kiến</span>
+                            <span class="fs-5 fw-bold text-success"><?= number_format($thucThuGio ?? $tong_tien, 0, ',', '.'); ?>đ</span>
                         </div>
+                        <?php if (($tongGiamGio ?? 0) > 0): ?>
+                            <p class="small text-muted">Ưu đãi được tính lại ở bước thanh toán nếu giỏ hàng hoặc điều kiện khuyến mãi thay đổi.</p>
+                        <?php endif; ?>
                         <a class="btn market-btn-primary w-100 py-2" href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=form_thanh_toan">Tiến hành đặt hàng</a>
                         <p class="small market-muted text-center mt-3 mb-0">Đơn hàng của bạn được bảo mật an toàn.</p>
                     </div>
