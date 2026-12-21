@@ -86,46 +86,29 @@ if (session_status() === PHP_SESSION_NONE) {
                                                 <div class="text-success">Đã hoàn tiền</div>
                                             <?php endif; ?>
                                             <?php if ($row['phuongthuc_thanhtoan'] === 'chuyenkhoan' && empty($row['hoan_tien_trang_thai'])): ?>
-                                                <details class="mt-2">
-                                                <summary class="btn btn-sm btn-outline-success">Nhập thông tin hoàn tiền</summary>
-                                                <form class="mt-2" action="/quanlysieuthi/controller/customer/ThanhToanController.php?action=yeu_cau_hoan_tien" method="POST">
-                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                                                    <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
-                                                    <label class="form-label small mb-1">Ngân hàng nhận hoàn</label>
-                                                    <input class="form-control form-control-sm mb-2" name="hoan_tien_ngan_hang" maxlength="100" required placeholder="Ví dụ: Vietcombank">
-                                                    <label class="form-label small mb-1">Số tài khoản</label>
-                                                    <input class="form-control form-control-sm mb-2" name="hoan_tien_so_tai_khoan" inputmode="numeric" pattern="[0-9]{6,30}" maxlength="30" required>
-                                                    <label class="form-label small mb-1">Tên chủ tài khoản</label>
-                                                    <input class="form-control form-control-sm mb-2" name="hoan_tien_chu_tai_khoan" maxlength="150" required>
-                                                    <small class="text-muted d-block mb-2">Chỉ gửi nếu bạn đã chuyển khoản. Nhân viên sẽ kiểm tra giao dịch trước khi hoàn tiền.</small>
-                                                    <button class="btn btn-sm btn-outline-success" type="submit">Gửi thông tin nhận hoàn</button>
-                                                </form>
-                                                </details>
+                                                <button type="button" class="btn btn-sm btn-outline-success mt-2 js-refund-modal"
+                                                    data-bs-toggle="modal" data-bs-target="#refundInfoModal" data-mode="request"
+                                                    data-order="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>"
+                                                    data-amount="<?= number_format((float)($row['thucthu'] ?? $row['tongtien']), 0, ',', '.'); ?>đ"
+                                                    data-reason="<?= htmlspecialchars($row['lydo_huy'] ?: 'Chưa có thông tin lý do hủy.', ENT_QUOTES, 'UTF-8'); ?>">Nhập thông tin hoàn tiền</button>
                                             <?php endif; ?>
                                         <?php endif; ?>
                                     </td>
                                     <td>
                                         <a class="btn btn-sm btn-outline-success mb-1" href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=chi_tiet&amp;id=<?= urlencode($row['id']); ?>">Chi tiết</a>
                                         <?php if ($row['trangthai_donhang'] == 'choxacnhan'): ?>
-                                            <details class="mt-1">
-                                            <summary class="btn btn-sm btn-outline-danger">Hủy đơn</summary>
-                                            <form class="mt-2" action="/quanlysieuthi/controller/customer/ThanhToanController.php?action=huy_don" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này không?');">
-                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                                                <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
-                                                <?php if ($row['phuongthuc_thanhtoan'] === 'chuyenkhoan' && $row['trangthai_thanhtoan'] === 'dathanhtoan'): ?>
-                                                    <div class="text-start my-2">
-                                                        <label class="form-label small mb-1">Ngân hàng nhận hoàn</label>
-                                                        <input class="form-control form-control-sm mb-2" name="hoan_tien_ngan_hang" maxlength="100" required placeholder="Ví dụ: Vietcombank">
-                                                        <label class="form-label small mb-1">Số tài khoản</label>
-                                                        <input class="form-control form-control-sm mb-2" name="hoan_tien_so_tai_khoan" inputmode="numeric" pattern="[0-9]{6,30}" maxlength="30" required>
-                                                        <label class="form-label small mb-1">Tên chủ tài khoản</label>
-                                                        <input class="form-control form-control-sm mb-2" name="hoan_tien_chu_tai_khoan" maxlength="150" required>
-                                                        <small class="text-muted">Yêu cầu hoàn sẽ chờ nhân viên chuyển khoản.</small>
-                                                    </div>
-                                                <?php endif; ?>
-                                                <button class="btn btn-sm btn-danger" type="submit">Xác nhận hủy đơn</button>
-                                            </form>
-                                            </details>
+                                            <?php if ($row['phuongthuc_thanhtoan'] === 'chuyenkhoan' && $row['trangthai_thanhtoan'] === 'dathanhtoan'): ?>
+                                                <button type="button" class="btn btn-sm btn-outline-danger js-refund-modal" data-bs-toggle="modal" data-bs-target="#refundInfoModal"
+                                                    data-mode="cancel" data-order="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>"
+                                                    data-amount="<?= number_format((float)($row['thucthu'] ?? $row['tongtien']), 0, ',', '.'); ?>đ"
+                                                    data-reason="Khách hàng chủ động hủy đơn hàng.">Hủy đơn &amp; nhập tài khoản hoàn</button>
+                                            <?php else: ?>
+                                                <form class="mt-1" action="/quanlysieuthi/controller/customer/ThanhToanController.php?action=huy_don" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này không?');">
+                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <input type="hidden" name="id" value="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <button class="btn btn-sm btn-danger" type="submit">Hủy đơn</button>
+                                                </form>
+                                            <?php endif; ?>
                                         <?php else: ?>
                                             <a class="btn btn-sm market-btn-primary" href="/quanlysieuthi/controller/customer/ThanhToanController.php?action=mua_lai&amp;id=<?= urlencode($row['id']); ?>">Mua lại</a>
                                         <?php endif; ?>
@@ -142,6 +125,46 @@ if (session_status() === PHP_SESSION_NONE) {
             </div>
         </div>
     </main>
-
+    <div class="modal fade" id="refundInfoModal" tabindex="-1" aria-labelledby="refundInfoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <form id="refundInfoForm" method="POST" action="/quanlysieuthi/controller/customer/ThanhToanController.php?action=yeu_cau_hoan_tien">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="refundInfoModalLabel">Thông tin hoàn tiền</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                    <input type="hidden" name="id" id="refundOrderId">
+                    <p class="mb-2">Mã đơn: <strong id="refundOrderLabel"></strong></p>
+                    <p class="mb-2">Số tiền dự kiến hoàn: <strong id="refundAmount"></strong></p>
+                    <p class="mb-3">Lý do hủy: <span id="refundReason"></span></p>
+                    <div class="mb-3"><label for="refundBank" class="form-label">Ngân hàng</label><input class="form-control" id="refundBank" name="hoan_tien_ngan_hang" maxlength="100" required placeholder="Ví dụ: Vietcombank"></div>
+                    <div class="mb-3"><label for="refundAccount" class="form-label">Số tài khoản</label><input class="form-control" id="refundAccount" name="hoan_tien_so_tai_khoan" inputmode="numeric" pattern="[0-9]{6,30}" maxlength="30" required></div>
+                    <div class="mb-2"><label for="refundHolder" class="form-label">Tên chủ tài khoản</label><input class="form-control" id="refundHolder" name="hoan_tien_chu_tai_khoan" maxlength="150" required></div>
+                    <small class="text-muted">Chỉ gửi nếu bạn đã chuyển khoản. Nhân viên sẽ kiểm tra giao dịch trước khi hoàn tiền.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success" id="refundSubmitButton">Gửi thông tin nhận hoàn</button>
+                </div>
+            </form>
+        </div></div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.querySelectorAll('.js-refund-modal').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var mode = button.dataset.mode;
+            var orderId = button.dataset.order;
+            document.getElementById('refundOrderId').value = orderId;
+            document.getElementById('refundOrderLabel').textContent = '#' + orderId;
+            document.getElementById('refundInfoModalLabel').textContent = 'Thông tin hoàn tiền - #' + orderId;
+            document.getElementById('refundAmount').textContent = button.dataset.amount;
+            document.getElementById('refundReason').textContent = button.dataset.reason;
+            document.getElementById('refundInfoForm').action = '/quanlysieuthi/controller/customer/ThanhToanController.php?action=' + (mode === 'cancel' ? 'huy_don' : 'yeu_cau_hoan_tien');
+            document.getElementById('refundSubmitButton').textContent = mode === 'cancel' ? 'Hủy đơn & gửi thông tin hoàn' : 'Gửi thông tin nhận hoàn';
+        });
+    });
+    </script>
 </body>
 </html>
